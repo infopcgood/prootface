@@ -115,7 +115,7 @@ def create_demo_server(app,host,port,character_path,panel):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--assets',type=Path,default=Path('assets'))
+    parser.add_argument('--assets',type=Path,default=Path('local/panel-demo'))
     parser.add_argument('--profile',type=Path)
     parser.add_argument('--host',default='127.0.0.1')
     parser.add_argument('--port',type=int,default=8080)

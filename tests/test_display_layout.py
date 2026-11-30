@@ -8,8 +8,9 @@ import unittest
 import urllib.error
 import urllib.request
 
-from prootface.display_layout import validate_display_layout,region_pixels,apply_display_layout
+from prootface.display_layout import validate_display_layout,region_pixels,apply_display_layout,corner_column_shifts
 from prootface.demo import DemoApplication,create_demo_server,validate_panel_layout
+from prootface.prepare_demo import prepare_assets
 from test_offscreen import AVAILABLE,write_fixture
 
 HAS_NUMPY=bool(importlib.util.find_spec('numpy'))
@@ -21,6 +22,32 @@ def definition():
 
 
 class DisplayLayoutTests(unittest.TestCase):
+    @unittest.skipUnless(HAS_NUMPY,'NumPy unavailable')
+    def test_corner_drop_lowers_only_posterior_mouth_in_neutral_and_happy(self):
+        import numpy as np
+        region=dict(rect=[0,.4,1,1],offset=[0,0],control='layout_mouth_forward',corner_drop=dict(
+            x_range=[0,.8],amount=.2,pose_weights={'expression_mouth_neutral':1,'expression_mouth_happy':1},default=1))
+        layout=validate_display_layout(dict(schema=3,regions=[region]))
+        source=np.zeros((10,40,3),np.uint8)
+        for x in (0,39):
+            source[4,x]=[0,70,255];source[5,x]=[0,70,255]
+        source[1,2]=[0,90,255];source[1,18]=[0,90,255]
+        source[4,19]=[0,60,255];source[4,20]=[0,60,255]
+        for expression in ('neutral','happy'):
+            pose={'expression_mouth_neutral':float(expression=='neutral'),'expression_mouth_happy':float(expression=='happy')}
+            result=apply_display_layout(source,layout,pose)
+            for x in (0,39):
+                self.assertFalse(result[4,x].any());self.assertTrue(np.array_equal(result[6:8,x],source[4:6,x]))
+            self.assertTrue(np.array_equal(result[:4],source[:4]))
+            self.assertTrue(np.array_equal(result[4,19:21],source[4,19:21]))
+        angry={'expression_mouth_neutral':0,'expression_mouth_happy':0,'expression_mouth_angry':1}
+        self.assertTrue(np.array_equal(apply_display_layout(source,layout,angry),source))
+        self.assertTrue(np.array_equal(apply_display_layout(source,layout,{'layout_mouth_forward':0}),source))
+        left=corner_column_shifts(layout['regions'][0],20,10)
+        right=corner_column_shifts(layout['regions'][0],20,10,True)
+        self.assertEqual(left,list(reversed(right)))
+        with self.assertRaises(ValueError):validate_display_layout(dict(schema=2,regions=[region]))
+
     def test_pullback_leaves_a_gap_keeps_nose_fixed_and_survives_lip_contact(self):
         nose=definition()['regions'][0]
         mouth={**nose,'control':'layout_mouth_forward',
@@ -80,6 +107,30 @@ class DisplayLayoutTests(unittest.TestCase):
 
 
 class DemoTests(unittest.TestCase):
+    def test_repository_preparation_is_repeatable_and_keeps_source_assets_private(self):
+        from test_expressions import rig_fixture
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'source';source.mkdir();output=root/'local/demo'
+            character=rig_fixture();character['display_layout']=dict(schema=2,regions=[
+                dict(rect=[0,0,1,1],offset=[.1,0],control='layout_mouth_forward')])
+            panel=dict(schema=1,visual_layout_only=True,positions=[[x,y] for x in range(10) for y in range(8)],
+                       frame_size=[64,32],fit=dict(mm_per_pixel=.25,offset_mm=[0,0]))
+            original=json.dumps(character);(source/'character.json').write_text(original)
+            (source/'character.png').write_bytes(b'private texture')
+            (source/'poses.json').write_text('[{"opening":0}]')
+            (source/'panel-layout.json').write_text(json.dumps(panel))
+            (source/'calibration.json').write_text('private wearer profile')
+            prepare_assets(source,output)
+            first=(output/'character.json').read_bytes();c=json.loads(first)
+            self.assertEqual(c['display_layout']['schema'],3)
+            self.assertEqual(c['positions'],character['positions'])
+            self.assertEqual(c['targets'],character['targets'])
+            self.assertFalse((output/'calibration.json').exists())
+            prepare_assets(source,output)
+            self.assertEqual(first,(output/'character.json').read_bytes())
+            self.assertEqual(original,(source/'character.json').read_text())
+            with self.assertRaises(ValueError):prepare_assets(source,source)
+
     def test_replay_holds_original_pose_and_external_expression_clock_continues(self):
         from test_expressions import rig_fixture
         with tempfile.TemporaryDirectory() as root:

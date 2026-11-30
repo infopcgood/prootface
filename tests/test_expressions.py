@@ -48,6 +48,16 @@ def rig_fixture():
 
 
 class ExpressionTests(unittest.TestCase):
+    def test_display_correctives_receive_mouth_weights_independently_of_eyes(self):
+        rig=ExpressionRig(rig_fixture());controller=ExpressionController(rig.available)
+        controller.select('happy',0,part='mouth',transition=0)
+        controller.select('angry',0,part='eyes',transition=0)
+        pose=rig.compose({},controller.sample(0))
+        self.assertEqual(pose['expression_mouth_happy'],1)
+        self.assertEqual(pose['expression_mouth_neutral'],0)
+        self.assertEqual(pose['expression_mouth_angry'],0)
+        self.assertEqual(sum(pose['expression_mouth_'+name] for name in EXPRESSIONS),1)
+
     def test_external_selection_latches_and_repeated_messages_do_not_restart(self):
         e = ExpressionController()
         e.select('happy', 0)

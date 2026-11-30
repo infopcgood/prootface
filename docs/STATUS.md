@@ -15,7 +15,7 @@
 
 ## Validation checkpoint
 
-Local core suite: 85 tests passed. Browser geometry suite: 19 tests passed.
+Local core suite: 88 tests passed. Browser geometry suite: 20 tests passed.
 Pure LED-map suite: 3 tests passed. Package
 wheel creation succeeded and includes only the public Python package. EGL tests
 exercise original synthetic geometry, side selection, one mirror, depth and BGR.
@@ -80,3 +80,9 @@ Pose-driven display offsets permit mouth retraction from a seam target while
 the nose stays fixed. Tests cover current-pose motion, contact independence,
 opposite-side reflection, zero-placement recovery and the browser comparison
 toggle. Existing assets without pose_offsets retain their static placement.
+
+Repository preparation creates corrected private assets in an ignored working
+folder. Schema-3 column profiles lower only neutral/happy rear corners while
+preserving the front lip, nose, lip closure and other expressions. Synthetic
+tests cover side reflection, emission preservation, expression selection and
+repeatable preparation without modifying source assets or copying calibration.

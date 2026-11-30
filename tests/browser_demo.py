@@ -18,9 +18,10 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root=Path(directory)
         character=rig_fixture()
-        character['display_layout']=dict(schema=2,regions=[
+        character['display_layout']=dict(schema=3,regions=[
             dict(rect=[0,0,1,1],offset=[.08,0],control='layout_mouth_forward',
-                 pose_offsets={'opening':[-.03,0]})])
+                 pose_offsets={'opening':[-.03,0]},corner_drop=dict(x_range=[0,.6],amount=.1,
+                    pose_weights={'expression_mouth_neutral':1,'expression_mouth_happy':1},default=1))])
         character['anatomical_left_sign']=1
         path=root/'character.json';path.write_text(json.dumps(character))
         Image.new('RGB',(2,2),(0,90,255)).save(path.with_suffix('.png'))
@@ -58,6 +59,10 @@ def main():
                 assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.every(a=>!a.pose_offsets))')
                 page.check('#pullback')
                 assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.some(a=>a.pose_offsets))')
+                page.uncheck('#corners')
+                assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.every(a=>!a.corner_drop))')
+                page.check('#corners')
+                assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.some(a=>a.corner_drop))')
                 page.click('[data-expression="angry"]')
                 page.wait_for_function('prootfaceDemo.state.pose.blend_expr_angry_rest>.99')
                 page.click('[data-pose="round"]')
@@ -66,9 +71,11 @@ def main():
                 # Test actual Canvas composition against native BGR composition.
                 source=np.zeros((10,20,3),np.uint8)
                 source[3,1]=[7,33,255];source[3,18]=[255,10,3]
-                definition=dict(schema=2,regions=[dict(rect=[.1,.2,.3,.6],offset=[.4,0],control='layout_mouth_forward',
-                    pose_offsets={'opening':[-.15,0],'spread':[-.05,0]})])
-                for pose in ({},{'opening':.8,'spread':.4},{'opening':1,'spread':1,'seal':1}):
+                definition=dict(schema=3,regions=[dict(rect=[.1,.2,.3,.6],offset=[.4,0],control='layout_mouth_forward',
+                    pose_offsets={'opening':[-.15,0],'spread':[-.05,0]},corner_drop=dict(x_range=[0,.6],amount=.2,
+                    pose_weights={'expression_mouth_neutral':1,'expression_mouth_happy':1},default=1))])
+                for pose in ({},{'opening':.8,'spread':.4},{'opening':1,'spread':1,'seal':1},
+                             {'expression_mouth_neutral':0,'expression_mouth_happy':0}):
                   expected=apply_display_layout(source,validate_display_layout(definition),pose)
                   for side,name in enumerate(('left','right')):
                     rgb=source[:,side*10:(side+1)*10,::-1]

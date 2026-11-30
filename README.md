@@ -13,10 +13,20 @@ HTTP endpoints, frame layout and worker lifecycle.
 
 ## Runnable panel review
 
-`python -m prootface.demo --assets /path/to/private/demo/assets` starts the local
-panel review at http://127.0.0.1:8080. Replay needs only Python's standard library
-and a browser with WebGL. Private character, recording and visual layout files
-are supplied separately. See [DEMO.md](docs/DEMO.md) for controls and live input.
+Run from this repository with Python 3.10+ and a WebGL browser. Reuse your
+existing private demo assets; no demo ZIP or package installation is needed:
+
+```sh
+python3 -m prootface.prepare_demo --assets /path/to/existing/assets
+python3 -m prootface.demo --port 8081
+```
+
+Open http://127.0.0.1:8081. Preparation writes local/panel-demo and preserves
+the source files. It lowers only the neutral/happy eye-side mouth corners;
+the nose, front seam target and mouth pullback remain independent. Update code
+with git pull --ff-only, prepare again, and restart the server.
+Private character, recording and panel data stay outside public Git. See
+[DEMO.md](docs/DEMO.md) for initial setup, controls and live input.
 
 ## Standalone preview and calibration
 

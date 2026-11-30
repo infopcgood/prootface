@@ -48,3 +48,8 @@
 - Seam contact is a rest/forward placement target. Mouths may detach during
   pullback; do not force continuous seam attachment or move the fixed nose.
   Keep lip-contact closure independent of feature placement.
+- Keep neutral/happy eye-side mouth corners clear of the eyes. Localize that
+  correction to the posterior mouth; preserve nose/front placement and other
+  expressions. Setup and asset correction must be runnable from the repository
+  against existing private assets, without publishing those assets or requiring
+  another code ZIP.

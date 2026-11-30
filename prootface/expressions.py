@@ -120,6 +120,9 @@ class ExpressionRig:
 
     def compose(self, pose, weights):
         output = dict(pose)
+        # Display correctives follow the selected mouth bank independently of eyes.
+        for name in EXPRESSIONS:
+            output['expression_mouth_' + name] = weights['mouth'][name]
         def add(target, weight):
             key = 'blend_' + target
             output[key] = output.get(key, 0.) + weight

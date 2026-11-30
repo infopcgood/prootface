@@ -1,13 +1,34 @@
 # Runnable panel review
 
+Use the repository for code and corrections. Keep your existing private assets
+folder (character.json, character.png, poses.json, panel-layout.json, style.json).
+For an initial checkout:
+
 ```sh
-python -m prootface.demo --assets /path/to/private/demo/assets
+git clone https://github.com/infopcgood/prootface.git
+cd prootface
+python3 -m prootface.prepare_demo --assets /path/to/existing/assets
+python3 -m prootface.demo --port 8081
 ```
 
-Open http://127.0.0.1:8080. Use --port 8081 if another server owns that port.
+For an existing checkout, stop its server, run git pull --ff-only, then run
+the two Python commands again. Preparation writes local/panel-demo, is
+repeatable, and preserves your source assets and wearer calibration. You can
+set --output to another directory; pass that directory to the demo's --assets.
+The correction is generated locally from the mouth basis and actual LED row
+spacing, rather than distributing private character geometry in this repository.
+
+Open http://127.0.0.1:8081. Choose another --port if it is occupied.
 The server needs Python 3.10+ and its standard library. The browser needs WebGL.
 No ROS, camera, LED driver, Blender, inference model or pip install is needed
-when the Python package is included in a private demo bundle.
+when running from the repository checkout.
+
+Neutral/happy rear corners are lowered by two LED rows by default, tapering to
+zero before the front lip. Use --corner-rows with prepare_demo to adjust that
+amount (0 disables it). The Lower eye-side mouth corners checkbox compares the
+same pose with/without the correction; it does not move the nose or entire mouth.
+Other mouth expressions retain their previous vertical profile. Restart the
+server after preparing assets so mouth-expression weights use the updated code.
 
 The private assets folder contains character.json, its PNG texture, poses.json,
 panel-layout.json and optional style.json. Character geometry and recordings
@@ -36,7 +57,7 @@ this motion with static placement using the same rendered pose. It starts on.
 For optional OpenSeeFace input:
 
 ```sh
-python -m prootface.demo --assets /path/to/private/demo/assets --udp-port 11573
+python3 -m prootface.demo --port 8081 --udp-port 11573
 ```
 
 Choose Live UDP. Configure the tracker to send to 127.0.0.1:11573. The

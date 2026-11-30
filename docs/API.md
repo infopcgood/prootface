@@ -254,7 +254,8 @@ expression. Unknown or uncompiled banks return HTTP 400. See
 ## Post-render display placement
 
 Optional schema-2 character metadata `display_layout` has a regions array.
-Layout schema=1 is static; schema=2 additionally supports pose-driven placement.
+Layout schema=1 is static; schema=2 additionally supports pose-driven placement;
+schema=3 adds posterior column clearance profiles.
 Each region declares a normalized top-left rect [x0,y0,x1,y1],
 an offset [dx,dy], and a flat pose control named layout_*. Rectangles describe
 the first anatomical view; the second view reflects rectangles and horizontal
@@ -272,6 +273,16 @@ target without moving a separately configured nose. It adds no future input
 or timing state. A lip-contact flag does not force placement back to the seam.
 Older renderers reject schema 2 instead of silently ignoring the motion; update
 the core together with a character that requires it.
+
+Schema 3 regions may supply corner_drop with x_range [rear,pivot], amount
+(normalized view height), pose_weights (flat normalized pose channels), and
+default (weight when none of those channels exists). A smooth column profile
+lowers the rear end and reaches zero at the pivot, preserving the front lip.
+Both sides reflect this profile once. Integer column shifts preserve source
+colors and move closed-lip pixels together. `ExpressionRig.compose` exports
+expression_mouth_* weights so the correction can follow the mouth bank while
+eye selection remains independent. The repository's prepare_demo command
+generates the profile using an existing private mouth basis and LED spacing.
 
 `validate_display_layout` validates this metadata. `region_pixels` accepts an
 optional pose argument and converts
