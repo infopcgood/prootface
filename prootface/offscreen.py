@@ -18,6 +18,7 @@ from PIL import Image
 
 from .rig import FRONT_TARGETS, front_motion_weights
 from .expressions import ExpressionRig
+from .display_layout import validate_display_layout, apply_display_layout
 
 I=C.c_int; U=C.c_uint; F=C.c_float; P=C.c_void_p
 
@@ -65,6 +66,7 @@ class CompiledMesh:
                 raise ValueError('Invalid sparse target')
             self.targets[name]=(indices,deltas)
         self.expression_rig = ExpressionRig(character)
+        self.display_layout = validate_display_layout(character.get('display_layout'))
         self.front_targets = FRONT_TARGETS | frozenset(character.get('front_targets', []))
         if not self.front_targets.issubset(set(self.targets) | FRONT_TARGETS):
             raise ValueError('Unknown front-scaled target')
@@ -263,7 +265,8 @@ class OffscreenRenderer:
         g.ReadPixels(0,0,self.width*2,self.height,0x1908,0x1401,self.readback.ctypes.data_as(P))
         error=g.GetError()
         if error:raise RuntimeError(f'GLES frame failed (0x{error:04x})')
-        return self.readback[::-1,:,2::-1].copy()
+        atlas = self.readback[::-1,:,2::-1].copy()
+        return apply_display_layout(atlas,self.mesh.display_layout,pose)
 
     def close(self):
         if self.closed:return

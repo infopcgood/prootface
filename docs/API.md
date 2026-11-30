@@ -250,3 +250,21 @@ Snapshots add expression, containing available and parts (mouth/eyes). Explicit
 selection persists during tracking loss, with speech relaxing to the closed
 expression. Unknown or uncompiled banks return HTTP 400. See
 [EXPRESSIONS.md](EXPRESSIONS.md) for compilation, contact and compatibility rules.
+
+## Post-render display placement
+
+Optional schema-2 character metadata `display_layout` has schema=1 and a
+regions array. Each region declares a normalized top-left rect [x0,y0,x1,y1],
+an offset [dx,dy], and a flat pose control named layout_*. Rectangles describe
+the first anatomical view; the second view reflects rectangles and horizontal
+offsets once. A missing control defaults to full placement; zero restores its
+previous location. The original scene is sampled before any region is moved.
+Old source rectangles are erased and translated emission is combined by a
+per-channel maximum, so black source pixels cannot hide another feature.
+
+`validate_display_layout` validates this metadata. `region_pixels` converts
+normalized geometry to integer pixels with floor(value*extent+0.5).
+`apply_display_layout(atlas, definition, pose)` returns the composed BGR atlas
+without changing its source. Native and browser renderers use equivalent rules.
+This is display placement, independent of blendshape deformation, emotion and
+physical LED wiring. See [DEMO.md](DEMO.md) for the interactive panel review.

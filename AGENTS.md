@@ -41,3 +41,7 @@
   identity with curve-only fields to hide blending artifacts. Review mouths
   with neutral eyes and compare rest endpoints to the authored references.
   Keep emotion corrections independent of anterior articulation restraint.
+- Display placement must preserve the approved source contours. Keep post-render
+  feature placement consistent in native and browser paths, and distinguish a
+  visual panel layout from a measured driver map. Never split one side's
+  fabrication grid into anatomical halves without physical evidence.

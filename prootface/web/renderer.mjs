@@ -1,5 +1,6 @@
 import {buildMouth,WS_STUDY_MASK} from './mouth.mjs';
 import {buildCharacter} from './character.mjs';
+import {validateDisplayLayout,composeDisplayLayout} from './display-layout.mjs';
 
 const VS=`
 attribute vec3 position;attribute vec3 normal;attribute vec4 color;attribute vec2 texcoord;
@@ -39,8 +40,10 @@ void main(){
 export class Renderer{
  constructor(canvas,side,character=null){
   this.canvas=canvas;this.side=side;this.character=character;this.options={mask:true,grid:0,yaw:0,zoom:1,offset:[0,0]};
+  this.displayLayout=validateDisplayLayout(character?.display_layout);
+  this.renderCanvas=this.displayLayout?document.createElement('canvas'):canvas;
   if(character?.schema===2){Object.assign(this.options,character.view);this.options.mask=false;}
-  const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+  const gl=this.renderCanvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});
   if(!gl)throw Error('WebGL is required for the dimensional mouth preview');this.gl=gl;
   const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
@@ -64,9 +67,10 @@ export class Renderer{
   }
  }
  draw(pose,style){
-  const gl=this.gl,c=this.canvas;const dpr=Math.min(2,window.devicePixelRatio||1);
-  const width=Math.round(c.clientWidth*dpr),height=Math.round(c.clientHeight*dpr);
+  const gl=this.gl,c=this.renderCanvas;const dpr=Math.min(2,window.devicePixelRatio||1);
+  const width=Math.round(this.canvas.clientWidth*dpr),height=Math.round(this.canvas.clientHeight*dpr);
   if(c.width!==width||c.height!==height){c.width=width;c.height=height;}
+  if(this.displayLayout&&(this.canvas.width!==width||this.canvas.height!==height)){this.canvas.width=width;this.canvas.height=height;}
   gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);
   const u=this.uniforms,o=this.options;
   gl.uniform1f(u.mirror,this.side==='left'?-1:1);gl.uniform1f(u.yaw,o.yaw);gl.uniform1f(u.zoom,o.zoom);
@@ -84,6 +88,7 @@ export class Renderer{
    }
    gl.drawArrays(gl.TRIANGLES,0,part.positions.length/3);
   }
+  if(this.displayLayout)composeDisplayLayout(c,this.canvas,this.displayLayout,pose,this.side);
  }
 }
 

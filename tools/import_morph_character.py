@@ -17,6 +17,7 @@ from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from prootface.rig import add_mouth_variants,front_motion_weights
 from prootface.expression_rig import compile_expression_sets
+from prootface.display_layout import validate_display_layout
 
 
 def main():
@@ -96,6 +97,8 @@ def main():
     data['front_weights']=front_motion_weights(data)
     add_mouth_variants(data,settings.get('mouth_variants'))
     compile_expression_sets(data, settings.get('expression_sets'))
+    if settings.get('display_layout') is not None:
+        data['display_layout'] = validate_display_layout(settings['display_layout'])
     args.output.write_text(json.dumps(data,separators=(',',':'))+'\n')
     image=next(image for image in bpy.data.images if settings['emission_image'] in image.name)
     if image.packed_file:args.output.with_suffix('.png').write_bytes(image.packed_file.data)

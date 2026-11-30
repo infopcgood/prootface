@@ -11,6 +11,13 @@ is a rounding proxy, not independent protrusion or phoneme recognition.
 [Runtime API reference](docs/API.md) covers Python calls, controls, style bounds,
 HTTP endpoints, frame layout and worker lifecycle.
 
+## Runnable panel review
+
+`python -m prootface.demo --assets /path/to/private/demo/assets` starts the local
+panel review at http://127.0.0.1:8080. Replay needs only Python's standard library
+and a browser with WebGL. Private character, recording and visual layout files
+are supplied separately. See [DEMO.md](docs/DEMO.md) for controls and live input.
+
 ## Standalone preview and calibration
 
 Python 3.10+:

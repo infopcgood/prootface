@@ -15,7 +15,7 @@
 
 ## Validation checkpoint
 
-Local core suite: 78 tests passed. Browser geometry suite: 16 tests passed.
+Local core suite: 84 tests passed. Browser geometry suite: 18 tests passed.
 Pure LED-map suite: 3 tests passed. Package
 wheel creation succeeded and includes only the public Python package. EGL tests
 exercise original synthetic geometry, side selection, one mirror, depth and BGR.
@@ -66,3 +66,12 @@ corrections and their rest cancellation remain independent of anterior speech
 restraint; optional articulation scaling uses separate motion targets. Endpoint
 tests cover that separation at multiple restraint values. The review tool keeps
 eyes neutral in the comparison by default so mouth identity can be judged.
+
+## Display placement and runnable review
+
+Optional post-render regions move complete emitted features without changing
+the authored geometry or target deltas. Native/Canvas tests cover reflection,
+source preservation, zero-placement recovery and emission union. The standalone
+panel demo adds recorded replay, external expression buttons, before/after
+placement, held presentation rates and optional UDP input; replay does not bind
+a tracker socket. Visual layout files are separate from physical wiring maps.
