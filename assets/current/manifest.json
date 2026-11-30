@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "model": "Current approved visor runtime",
+  "character_schema": 2,
+  "display_layout_schema": 3,
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "sad",
+    "unamused"
+  ],
+  "sample": {
+    "kind": "scripted_controls",
+    "fps": 24,
+    "frames": 144,
+    "wearer_recording": false
+  },
+  "files": {
+    "character.json": {
+      "sha256": "bf2698966039ed4f45f3c81ab359cc29dc9b40f89f0821be1e37a2ec8c0f53df",
+      "size_bytes": 685836
+    },
+    "character.png": {
+      "sha256": "ad8c53379177d0b0dbb869f858be547b729ade2f3b1f3f33477be1d155f24d40",
+      "size_bytes": 111905
+    },
+    "panel-layout.json": {
+      "sha256": "a0b063aaf3fe2f9d5b2e860716b719a4281aaa5873e1b85c2b6316ed45cb3b5e",
+      "size_bytes": 33378
+    },
+    "poses.json": {
+      "sha256": "2025096ad342702c03978f49accbe3341fdcaca4e0a205661dffb142c7a65582",
+      "size_bytes": 166828
+    },
+    "style.json": {
+      "sha256": "2aca2f3737178ce2a1ffa178d65a22844b20cf42e2374241abda369d6c267de6",
+      "size_bytes": 389
+    }
+  }
+}

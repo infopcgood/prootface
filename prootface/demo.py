@@ -1,7 +1,7 @@
-"""Local panel demo with recorded-pose replay and optional OpenSeeFace input.
+"""Local panel demo with pose replay and optional OpenSeeFace input.
 
-Character, recording and panel coordinates are supplied externally. Running
-this module without --udp-port never binds a tracker socket or drives LEDs.
+The repository includes the current model and a scripted pose sequence.
+Running without --udp-port never binds a tracker socket or drives LEDs.
 """
 import argparse
 import json
@@ -62,7 +62,7 @@ class DemoApplication(Application):
             index=int((self.replay_elapsed+1e-9)/FRAME_SECONDS)%len(self.poses)
             if self.mode=='replay':
                 self.snapshot['pose']=self.expression_rig.compose(self.poses[index],self.expressions.sample(now))
-                self.snapshot['label']='Recorded performance replay'
+                self.snapshot['label']='Pose sequence replay'
             self.snapshot['replay']=dict(frame=index,frames=len(self.poses),paused=self.paused,fps=24)
 
     def command(self,path,data,*,now=None):
@@ -115,7 +115,7 @@ def create_demo_server(app,host,port,character_path,panel):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--assets',type=Path,default=Path('local/panel-demo'))
+    parser.add_argument('--assets',type=Path,default=Path(__file__).resolve().parent.parent/'assets/current')
     parser.add_argument('--profile',type=Path)
     parser.add_argument('--host',default='127.0.0.1')
     parser.add_argument('--port',type=int,default=8080)
@@ -161,7 +161,7 @@ def main(argv=None):
             app.stop.wait(max(.001,FRAME_SECONDS-(time.monotonic()-now)))
     threading.Thread(target=animate,daemon=True).start()
     print(f'Panel demo: http://{args.host}:{server.server_address[1]}',flush=True)
-    print('Recorded performance / 24 Hz controller / visual panel output only',flush=True)
+    print('Pose sequence / 24 Hz controller / visual panel output only',flush=True)
     if udp:
         print(f'OpenSeeFace UDP: {args.udp_host}:{args.udp_port}; choose Live in the browser.',flush=True)
     try:

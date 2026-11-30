@@ -1,44 +1,52 @@
 # Runnable panel review
 
-Use the repository for code and corrections. Keep your existing private assets
-folder (character.json, character.png, poses.json, panel-layout.json, style.json).
-For an initial checkout:
+The repository includes the current corrected model, texture, style, all five
+expression banks and visual panel layout in assets/current. For an initial checkout:
 
 ```sh
 git clone https://github.com/infopcgood/prootface.git
 cd prootface
-python3 -m prootface.prepare_demo --assets /path/to/existing/assets
 python3 -m prootface.demo --port 8081
 ```
 
 For an existing checkout, stop its server, run git pull --ff-only, then run
-the two Python commands again. Preparation writes local/panel-demo, is
-repeatable, and preserves your source assets and wearer calibration. You can
-set --output to another directory; pass that directory to the demo's --assets.
-The correction is generated locally from the mouth basis and actual LED row
-spacing, rather than distributing private character geometry in this repository.
+the Python command again. No preparation or separate asset download is needed.
+The included six-second motion sample is scripted through the causal 24 Hz
+Animator; it contains no wearer recording. Source avatar archives, private
+import settings and wearer profiles remain outside Git.
 
 Open http://127.0.0.1:8081. Choose another --port if it is occupied.
 The server needs Python 3.10+ and its standard library. The browser needs WebGL.
 No ROS, camera, LED driver, Blender, inference model or pip install is needed
 when running from the repository checkout.
 
-Neutral/happy rear corners are lowered by two LED rows by default, tapering to
-zero before the front lip. Use --corner-rows with prepare_demo to adjust that
-amount (0 disables it). The Lower eye-side mouth corners checkbox compares the
+Neutral/happy rear corners are lowered by two LED rows, tapering to
+zero before the front lip. The Lower eye-side mouth corners checkbox compares the
 same pose with/without the correction; it does not move the nose or entire mouth.
 Other mouth expressions retain their previous vertical profile. Restart the
 server after preparing assets so mouth-expression weights use the updated code.
 
-The private assets folder contains character.json, its PNG texture, poses.json,
-panel-layout.json and optional style.json. Character geometry and recordings
-are never included in this public repository or CI. The visual layout declares
+For separately managed assets or a different corner drop, prepare a private
+working copy and select it explicitly:
+
+```sh
+python3 -m prootface.prepare_demo --assets assets/current --corner-rows 2
+python3 -m prootface.demo --assets local/panel-demo --port 8081
+```
+
+Replace assets/current with your existing private assets folder if needed.
+Preparation is repeatable, preserves its source, and never copies calibration.
+Use --corner-rows 0 to disable the correction or --output for another working
+directory. Select that directory with the demo's --assets option.
+
+An assets folder contains character.json, its PNG texture, poses.json,
+panel-layout.json and optional style.json. The visual layout declares
 visual_layout_only=true, physical LED center positions, frame_size, and a fixed
 fit with mm_per_pixel and offset_mm. It is not a physical driver map. A complete
 fabrication layout is not automatically split into two anatomical displays.
 
-Recorded replay runs at 24 Hz. Presentation may hold frames at 24, 12 or 6 fps.
-Pause holds the recorded pose while expression transitions continue. Manual
+Pose replay runs at 24 Hz. Presentation may hold frames at 24, 12 or 6 fps.
+Pause holds the replay pose while expression transitions continue. Manual
 checks expose closed, open, wide and rounded controls. Expression buttons use
 the existing external-command API. No emotion inference occurs.
 

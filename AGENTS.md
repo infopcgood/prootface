@@ -9,10 +9,11 @@
   hold poses at 24/12/6 fps. Do not add future phonemes or browser interpolation.
 - Both anatomical side views share one timed pose. Keep side selection distinct
   from display mirroring, and mirror once. Output atlases use top-left BGR bytes.
-- Source assets, textures, compiled geometry, source-specific settings, reference
-  identifiers, private inspection notes and user-specific observations stay under
-  ignored local/. Publish reusable code, original synthetic tests and generic
-  setup instructions only. Do not copy private continuity notes into public docs.
+- The user explicitly authorized publishing the current compiled runtime model,
+  texture, style and visual panel layout in assets/current/. Keep its latest
+  approved mouth correction. This exception does not include original source
+  archives, import settings, wearer recordings/profiles or private notes; those
+  stay under ignored local/. Never copy private continuity into public docs.
 - Preserve original landmark indices when refining imported geometry. Deformation
   boundaries must not move stationary features through coarse masking triangles.
   Validate sparse blending and side/depth behavior in native and offscreen paths.
@@ -28,7 +29,7 @@
 - Never fabricate a panel map. Validate physical strip order/count against the
   installed driver and use actual panel coordinates. Legacy backends remain usable.
 - Publish with an expected branch SHA, inspect concurrent changes and never
-  force-push over another change. No private assets enter public CI artifacts.
+  force-push over another change. No private files enter public CI artifacts.
 
 - User boundary: leave existing ROS packages unchanged except for adding
   parameters in param_server_pkg or new definitions in interface_pkg. Keep all
@@ -51,5 +52,5 @@
 - Keep neutral/happy eye-side mouth corners clear of the eyes. Localize that
   correction to the posterior mouth; preserve nose/front placement and other
   expressions. Setup and asset correction must be runnable from the repository
-  against existing private assets, without publishing those assets or requiring
-  another code ZIP.
+  against existing private assets. The authorized assets/current/ snapshot must
+  also run directly from a checkout without another code ZIP or private download.

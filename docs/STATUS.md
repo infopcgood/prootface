@@ -38,7 +38,8 @@ cover that burst and steady watchdog progress while simulated ROS time is paused
 ## Device-dependent work
 
 The actual dense panel coordinate file and a matching smileds driver build are
-required for physical WS output. No physical coordinates are inferred or bundled.
+required for physical WS output. No driver wiring map is inferred or bundled;
+the included fabrication coordinates are for visual review only.
 CM4 performance, Hailo deployment, wearer tracking and LED output still require
 on-device validation. Software Mesa and synthetic-driver tests do not establish
 those results. Private continuity and asset details are not part of public docs.
@@ -58,8 +59,9 @@ and mouth selection, 24 Hz preset transitions, latched external commands and
 optional timed returns. Both generic renderers consume the same sparse context
 weights. New tests cover bank reconstruction, front restraint, contact, blinks,
 interruption, persistence, invalid commands and HTTP selection. Non-neutral
-expressions require a newly compiled private character; geometry and source
-mappings are not distributed by this public repository.
+expressions require compiled banks. The current compiled runtime model is now
+included in assets/current at the owner's request, with all five banks. Original
+source archives, import mappings and wearer recordings remain private.
 
 Expression compilation now requires an authored mouth source. Authored shape
 corrections and their rest cancellation remain independent of anterior speech
@@ -86,3 +88,8 @@ folder. Schema-3 column profiles lower only neutral/happy rear corners while
 preserving the front lip, nose, lip closure and other expressions. Synthetic
 tests cover side reflection, emission preservation, expression selection and
 repeatable preparation without modifying source assets or copying calibration.
+
+The repository includes the current corrected mesh, matching texture, style and
+visual panel layout. Its 24 Hz sample is generated from scripted controls and
+contains no wearer recording. A fresh checkout runs the panel demo directly;
+the preparation command remains available for separately managed private assets.

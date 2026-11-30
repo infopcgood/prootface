@@ -1,0 +1,18 @@
+{
+  "max_jaw_angle": 0.36,
+  "recession": 0.12,
+  "opening_gamma": 1.0,
+  "max_corner_lift": 0.2,
+  "asymmetry": 0.7,
+  "v_depth": 0.11,
+  "v_position": 0.88,
+  "v_width": 0.045,
+  "lip_thickness": 0.016,
+  "pose_contrast": 2.5,
+  "opening_contrast": 3.2,
+  "key_pose_strength": 0.95,
+  "accent_gain": 0.45,
+  "front_motion_scale": 0.8,
+  "rounding_reach": 1.0,
+  "lower_lip_spike": 0.0
+}

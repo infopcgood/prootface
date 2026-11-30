@@ -13,20 +13,20 @@ HTTP endpoints, frame layout and worker lifecycle.
 
 ## Runnable panel review
 
-Run from this repository with Python 3.10+ and a WebGL browser. Reuse your
-existing private demo assets; no demo ZIP or package installation is needed:
+Run from this repository with Python 3.10+ and a WebGL browser. The current
+model, texture, expressions, style and visual panel layout are included in
+[assets/current](assets/current). No asset download or package installation
+is needed:
 
 ```sh
-python3 -m prootface.prepare_demo --assets /path/to/existing/assets
 python3 -m prootface.demo --port 8081
 ```
 
-Open http://127.0.0.1:8081. Preparation writes local/panel-demo and preserves
-the source files. It lowers only the neutral/happy eye-side mouth corners;
-the nose, front seam target and mouth pullback remain independent. Update code
-with git pull --ff-only, prepare again, and restart the server.
-Private character, recording and panel data stay outside public Git. See
-[DEMO.md](docs/DEMO.md) for initial setup, controls and live input.
+Open http://127.0.0.1:8081. The included model has the lowered neutral/happy
+eye-side corners, front seam placement and mouth pullback. The motion sample
+uses scripted controls, not a wearer recording. Update with git pull --ff-only
+and restart the server. Original source files, wearer profiles and recordings
+remain private. See [DEMO.md](docs/DEMO.md) for custom assets and live input.
 
 ## Standalone preview and calibration
 
@@ -76,8 +76,8 @@ its availability does not establish performance on another device.
 
 [Expression-specific speech](docs/EXPRESSIONS.md) adds externally selected
 neutral/happy/angry/sad/unamused banks, independent eye/mouth channels and smooth
-transitions while the existing speech controller continues. Recompiled private
-characters are required for non-neutral banks.
+transitions while the existing speech controller continues. The included model
+has all five banks; custom characters must be compiled with their own banks.
 
 ## ROS integration
 
@@ -92,7 +92,9 @@ and validation. The ROS path does not create a second UDP listener.
 
 ## Private character import
 
-Keep model files, source mappings and all generated character data private:
+Keep original model files, import mappings and wearer data private. The current
+compiled snapshot in assets/current is explicitly published; custom imports
+can remain under local/:
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python tools/import_morph_character.py -- /path/to/model.blend --settings local/character-settings.json --output local/character.json
