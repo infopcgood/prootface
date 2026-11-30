@@ -6,7 +6,7 @@ import re
 def validate_display_layout(definition):
     if definition is None:
         return None
-    if not isinstance(definition, dict) or definition.get('schema') != 1:
+    if not isinstance(definition, dict) or definition.get('schema') not in (1,2):
         raise ValueError('Invalid display layout schema')
     regions = definition.get('regions')
     if not isinstance(regions, list) or not 1 <= len(regions) <= 16:
@@ -24,16 +24,39 @@ def validate_display_layout(definition):
                 or any(abs(v) > 1 for v in offset)
                 or not isinstance(control, str) or not re.fullmatch(r'layout_[a-z][a-z0-9_]*',control)):
             raise ValueError('Invalid display region rectangle, offset or control')
-        result.append(dict(rect=list(rect),offset=list(offset),control=control))
-    return dict(schema=1,regions=result)
+        motions = region.get('pose_offsets', {})
+        if not isinstance(motions,dict) or len(motions)>16:
+            raise ValueError('Invalid pose-dependent display offsets')
+        if motions and definition['schema']!=2:
+            raise ValueError('Pose-dependent placement requires display layout schema 2')
+        for channel, vector in motions.items():
+            if (not isinstance(channel,str) or not re.fullmatch(r'[a-z][a-z0-9_]*',channel)
+                    or not isinstance(vector,list) or len(vector)!=2
+                    or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v)
+                           or abs(v)>1 for v in vector)):
+                raise ValueError('Invalid pose-dependent display offset')
+        if any(abs(offset[k])+sum(abs(v[k]) for v in motions.values())>1 for k in range(2)):
+            raise ValueError('Combined display offsets exceed one frame')
+        item=dict(rect=list(rect),offset=list(offset),control=control)
+        if motions:
+            item['pose_offsets']={k:list(v) for k,v in motions.items()}
+        result.append(item)
+    return dict(schema=definition['schema'],regions=result)
 
 
-def region_pixels(region, width, height, mirrored=False, amount=1):
+def region_pixels(region, width, height, mirrored=False, amount=1, pose=None):
     if not math.isfinite(amount):
         raise ValueError('Non-finite display placement')
     amount = min(1.,max(0.,amount))
     x0,y0,x1,y1 = region['rect']
     dx,dy = region['offset']
+    for channel, vector in region.get('pose_offsets',{}).items():
+        value=(pose or {}).get(channel,0.)
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):
+            raise ValueError('Non-finite display motion')
+        value=min(1.,max(0.,value))
+        dx += value*vector[0]
+        dy += value*vector[1]
     if mirrored:
         x0,x1,dx = 1-x1,1-x0,-dx
     def pixel(value, extent):
@@ -61,7 +84,7 @@ def apply_display_layout(atlas, definition, pose):
     for side in range(2):
         source = atlas[:,side*width:(side+1)*width]
         destination = output[:,side*width:(side+1)*width]
-        regions = [region_pixels(r,width,height,bool(side),pose.get(r['control'],1.))
+        regions = [region_pixels(r,width,height,bool(side),pose.get(r['control'],1.),pose)
                    for r in definition['regions']]
         for x0,y0,x1,y1,dx,dy in regions:
             destination[y0:y1,x0:x1] = 0

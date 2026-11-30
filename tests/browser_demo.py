@@ -18,14 +18,15 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root=Path(directory)
         character=rig_fixture()
-        character['display_layout']=dict(schema=1,regions=[
-            dict(rect=[0,0,1,1],offset=[.08,0],control='layout_nose_forward')])
+        character['display_layout']=dict(schema=2,regions=[
+            dict(rect=[0,0,1,1],offset=[.08,0],control='layout_mouth_forward',
+                 pose_offsets={'opening':[-.03,0]})])
         character['anatomical_left_sign']=1
         path=root/'character.json';path.write_text(json.dumps(character))
         Image.new('RGB',(2,2),(0,90,255)).save(path.with_suffix('.png'))
         panel=dict(schema=1,visual_layout_only=True,positions=[[float(x),float(y)] for y in range(12) for x in range(16)],
                    frame_size=[96,72],fit=dict(mm_per_pixel=1/6,offset_mm=[0,0]))
-        app=DemoApplication(root/'profile.json',[dict(blend_open=0),dict(blend_open=.7),dict(blend_open=1)])
+        app=DemoApplication(root/'profile.json',[dict(blend_open=0,opening=0),dict(blend_open=.7,opening=.7),dict(blend_open=1,opening=1)])
         app.configure_character(character)
         server=create_demo_server(app,'127.0.0.1',0,path,panel)
         def tick():
@@ -53,6 +54,10 @@ def main():
                 after=page.locator('#panel-left').evaluate('(c)=>c.toDataURL()')
                 assert before!=after,'Before/after placement did not change rendered pixels'
                 page.click('#after')
+                page.uncheck('#pullback')
+                assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.every(a=>!a.pose_offsets))')
+                page.check('#pullback')
+                assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.some(a=>a.pose_offsets))')
                 page.click('[data-expression="angry"]')
                 page.wait_for_function('prootfaceDemo.state.pose.blend_expr_angry_rest>.99')
                 page.click('[data-pose="round"]')
@@ -61,19 +66,21 @@ def main():
                 # Test actual Canvas composition against native BGR composition.
                 source=np.zeros((10,20,3),np.uint8)
                 source[3,1]=[7,33,255];source[3,18]=[255,10,3]
-                definition=dict(schema=1,regions=[dict(rect=[.1,.2,.3,.6],offset=[.4,0],control='layout_nose_forward')])
-                expected=apply_display_layout(source,validate_display_layout(definition),{})
-                for side,name in enumerate(('left','right')):
+                definition=dict(schema=2,regions=[dict(rect=[.1,.2,.3,.6],offset=[.4,0],control='layout_mouth_forward',
+                    pose_offsets={'opening':[-.15,0],'spread':[-.05,0]})])
+                for pose in ({},{'opening':.8,'spread':.4},{'opening':1,'spread':1,'seal':1}):
+                  expected=apply_display_layout(source,validate_display_layout(definition),pose)
+                  for side,name in enumerate(('left','right')):
                     rgb=source[:,side*10:(side+1)*10,::-1]
                     rgba=np.concatenate((rgb,np.full((10,10,1),255,np.uint8)),axis=2)
-                    result=page.evaluate("""async ({pixels,layout,side})=>{
+                    result=page.evaluate("""async ({pixels,layout,side,pose})=>{
                         const {composeDisplayLayout}=await import('/display-layout.mjs');
                         const source=document.createElement('canvas'),out=document.createElement('canvas');
                         source.width=out.width=10;source.height=out.height=10;
                         source.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels),10,10),0,0);
-                        composeDisplayLayout(source,out,layout,{},side);
+                        composeDisplayLayout(source,out,layout,pose,side);
                         return [...out.getContext('2d').getImageData(0,0,10,10).data];
-                    }""",dict(pixels=rgba.ravel().tolist(),layout=definition,side=name))
+                    }""",dict(pixels=rgba.ravel().tolist(),layout=definition,side=name,pose=pose))
                     rendered=np.array(result,dtype=np.uint8).reshape(10,10,4)[:,:,:3][:,:,::-1]
                     assert np.array_equal(rendered,expected[:,side*10:(side+1)*10]),name
                 assert not errors,errors

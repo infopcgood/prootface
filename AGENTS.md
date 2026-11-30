@@ -45,3 +45,6 @@
   feature placement consistent in native and browser paths, and distinguish a
   visual panel layout from a measured driver map. Never split one side's
   fabrication grid into anatomical halves without physical evidence.
+- Seam contact is a rest/forward placement target. Mouths may detach during
+  pullback; do not force continuous seam attachment or move the fixed nose.
+  Keep lip-contact closure independent of feature placement.

@@ -28,6 +28,11 @@ and browser renderers apply the same post-render display placement. Physical
 panel sampling clips emitting shapes at its populated edge; it cannot fill an
 unpopulated seam or establish an installed mounting angle.
 
+Rest/forward placement is a target, not a continuous attachment. When a private
+character supplies pose_offsets, the mouth may leave a gap while retracting;
+a separate nose region stays fixed. The Allow mouth pullback checkbox compares
+this motion with static placement using the same rendered pose. It starts on.
+
 For optional OpenSeeFace input:
 
 ```sh

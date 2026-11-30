@@ -21,6 +21,29 @@ def definition():
 
 
 class DisplayLayoutTests(unittest.TestCase):
+    def test_pullback_leaves_a_gap_keeps_nose_fixed_and_survives_lip_contact(self):
+        nose=definition()['regions'][0]
+        mouth={**nose,'control':'layout_mouth_forward',
+               'pose_offsets':{'opening':[-.15,0],'spread':[-.05,0]}}
+        layout=validate_display_layout(dict(schema=2,regions=[nose,mouth]))
+        nose,mouth=layout['regions']
+        retracted=dict(opening=.8,spread=.4,seal=0)
+        self.assertEqual(region_pixels(nose,100,100,pose=retracted)[4],40)
+        self.assertEqual(region_pixels(mouth,100,100,pose=retracted)[4],26)
+        self.assertEqual(region_pixels(mouth,100,100,True,pose=retracted)[4],-26)
+        self.assertEqual(region_pixels(mouth,100,100,pose={**retracted,'seal':1})[4],26)
+        self.assertEqual(region_pixels(mouth,100,100,pose={})[4],40)
+        self.assertEqual(region_pixels(mouth,100,100,amount=0,pose=retracted)[4],0)
+        with self.assertRaises(ValueError):
+            region_pixels(mouth,100,100,pose={'opening':float('nan')})
+        before=deepcopy(mouth)
+        mouth['pose_offsets']['opening'][0]=float('nan')
+        with self.assertRaises(ValueError):
+            validate_display_layout(dict(schema=1,regions=[mouth]))
+        self.assertEqual(before['pose_offsets']['opening'][0],-.15)
+        with self.assertRaisesRegex(ValueError,'schema 2'):
+            validate_display_layout(dict(schema=1,regions=[before]))
+
     def test_rectangle_validation_and_single_side_reflection(self):
         d=validate_display_layout(definition())
         r=d['regions'][0]

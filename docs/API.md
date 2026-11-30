@@ -253,8 +253,9 @@ expression. Unknown or uncompiled banks return HTTP 400. See
 
 ## Post-render display placement
 
-Optional schema-2 character metadata `display_layout` has schema=1 and a
-regions array. Each region declares a normalized top-left rect [x0,y0,x1,y1],
+Optional schema-2 character metadata `display_layout` has a regions array.
+Layout schema=1 is static; schema=2 additionally supports pose-driven placement.
+Each region declares a normalized top-left rect [x0,y0,x1,y1],
 an offset [dx,dy], and a flat pose control named layout_*. Rectangles describe
 the first anatomical view; the second view reflects rectangles and horizontal
 offsets once. A missing control defaults to full placement; zero restores its
@@ -262,7 +263,18 @@ previous location. The original scene is sampled before any region is moved.
 Old source rectangles are erased and translated emission is combined by a
 per-channel maximum, so black source pixels cannot hide another feature.
 
-`validate_display_layout` validates this metadata. `region_pixels` converts
+In layout schema 2, an optional pose_offsets object maps normalized pose-channel names to [dx,dy]
+vectors. These contributions are added to the rest offset using current
+filtered pose values, then multiplied by the layout control. Missing motion
+channels default to zero; values clamp to [0,1]. The complete offset reflects
+once for the opposite side. This permits a mouth to retract from a rest seam
+target without moving a separately configured nose. It adds no future input
+or timing state. A lip-contact flag does not force placement back to the seam.
+Older renderers reject schema 2 instead of silently ignoring the motion; update
+the core together with a character that requires it.
+
+`validate_display_layout` validates this metadata. `region_pixels` accepts an
+optional pose argument and converts
 normalized geometry to integer pixels with floor(value*extent+0.5).
 `apply_display_layout(atlas, definition, pose)` returns the composed BGR atlas
 without changing its source. Native and browser renderers use equivalent rules.

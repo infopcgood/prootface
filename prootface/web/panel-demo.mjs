@@ -13,6 +13,8 @@ function hull(points){
 }
 const outline=hull(points),front=Object.values(Object.fromEntries([...new Set(points.map(p=>p[1]))].sort((a,b)=>a-b).map(y=>[String(y),[Math.max(...points.filter(p=>p[1]===y).map(p=>p[0])),y]])));
 const renderers=['left','right'].map(side=>{const c=document.createElement('canvas');c.className='source-canvas';document.body.append(c);return new Renderer(c,side,character);});
+const motionLayouts=renderers.map(r=>r.displayLayout);
+$('#pullback').disabled=!motionLayouts.some(l=>l?.regions.some(r=>r.pose_offsets));
 const scratch=document.createElement('canvas');scratch.width=fw;scratch.height=fh;const sx=scratch.getContext('2d',{willReadFrequently:true});
 const samplePoints=points.map(([x,y])=>[(x-fit.offset_mm[0])/fit.mm_per_pixel,(y-fit.offset_mm[1])/fit.mm_per_pixel]);
 let state=null,lastSequence=-1,lastGroup=-1,force=true,presentation=24;
@@ -63,6 +65,7 @@ function setPlacement(nose,mouth){placement.nose=nose;placement.mouth=mouth;for(
 for(const k of ['nose','mouth'])$('#'+k).oninput=e=>setPlacement(k==='nose'?+e.target.value:placement.nose,k==='mouth'?+e.target.value:placement.mouth);
 $('#before').onclick=()=>setPlacement(0,0);$('#after').onclick=()=>setPlacement(1,1);
 $('#fps').onchange=e=>{presentation=+e.target.value;force=true;};$('#guides').onchange=()=>force=true;
+$('#pullback').onchange=e=>{renderers.forEach((r,i)=>{r.displayLayout=e.target.checked?motionLayouts[i]:motionLayouts[i]&&{...motionLayouts[i],regions:motionLayouts[i].regions.map(({pose_offsets,...region})=>region)};});force=true;};
 const poses={rest:{opening:0,seal:1,rounding:0,spread:0},open:{opening:1,seal:0,rounding:0,spread:0},wide:{opening:1,seal:0,spread:1,rounding:0},round:{opening:1,seal:0,rounding:1,spread:0}};
 for(const b of document.querySelectorAll('[data-pose]'))b.onclick=()=>post('/api/control',{mode:'manual',controls:poses[b.dataset.pose]});
 function animate(){
