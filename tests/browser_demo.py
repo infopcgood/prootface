@@ -62,7 +62,7 @@ def main():
                 source=np.zeros((10,20,3),np.uint8)
                 source[3,1]=[7,33,255];source[3,18]=[255,10,3]
                 definition=dict(schema=1,regions=[dict(rect=[.1,.2,.3,.6],offset=[.4,0],control='layout_nose_forward')])
-                expected=apply_display_layout(source,validate_display_layout(definition()),{})
+                expected=apply_display_layout(source,validate_display_layout(definition),{})
                 for side,name in enumerate(('left','right')):
                     rgb=source[:,side*10:(side+1)*10,::-1]
                     rgba=np.concatenate((rgb,np.full((10,10,1),255,np.uint8)),axis=2)
