@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 import threading
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -19,6 +20,7 @@ from PIL import Image
 from .rig import FRONT_TARGETS, front_motion_weights
 from .expressions import ExpressionRig
 from .display_layout import validate_display_layout, apply_display_layout
+from .metrics import Metrics
 
 I=C.c_int; U=C.c_uint; F=C.c_float; P=C.c_void_p
 
@@ -122,6 +124,7 @@ class OffscreenRenderer:
         self.display=None;self.surface=None;self.context=None;self.gl=None
         self.buffers=[];self.texture=0;self.program=0
         self.width=int(side_width);self.height=int(side_height)
+        self.metrics=Metrics()
         path=Path(character_path)
         self.mesh=CompiledMesh(json.loads(path.read_text()))
         with Image.open(path.with_suffix('.png')) as texture:
@@ -251,8 +254,10 @@ class OffscreenRenderer:
 
     def render_atlas(self,pose):
         if self.closed:raise RuntimeError('Renderer is closed')
+        started=time.perf_counter()
         self._current();g=self.gl;g.UseProgram(self.program)
         vertices=np.ascontiguousarray(self.mesh.vertices(pose)[self.mesh.indices])
+        blended=time.perf_counter()
         g.BindBuffer(0x8892,self.buffers[0]);g.BufferData(0x8892,vertices.nbytes,vertices.ctypes.data_as(P),0x88E8)
         g.ClearColor(0,0,0,1);g.Clear(0x4000|0x0100)
         g.Uniform1f(self.uniforms['zoom'],self.mesh.zoom)
@@ -266,7 +271,15 @@ class OffscreenRenderer:
         error=g.GetError()
         if error:raise RuntimeError(f'GLES frame failed (0x{error:04x})')
         atlas = self.readback[::-1,:,2::-1].copy()
-        return apply_display_layout(atlas,self.mesh.display_layout,pose)
+        read=time.perf_counter()
+        result=apply_display_layout(atlas,self.mesh.display_layout,pose)
+        finished=time.perf_counter()
+        self.metrics.observe('mesh_blend',(blended-started)*1000)
+        self.metrics.observe('draw_readback',(read-blended)*1000)
+        self.metrics.observe('display_placement',(finished-read)*1000)
+        self.metrics.observe('frame',(finished-started)*1000)
+        self.metrics.event('frames')
+        return result
 
     def close(self):
         if self.closed:return

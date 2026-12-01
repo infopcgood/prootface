@@ -18,6 +18,15 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy Pillow playwright
       - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+      - name: Core and browser logic tests
+        run: |
+          python -m unittest discover -s tests -q
+          node --test tests/*.mjs
+      - name: Published-model native benchmark smoke
+        run: LIBGL_ALWAYS_SOFTWARE=1 python -m prootface.benchmark --frames 12 --warmup 2
       - name: Real browser controls and pixel composition
-        run: PYTHONPATH=.:tests python tests/browser_demo.py
+        run: |
+          PYTHONPATH=.:tests python tests/browser_demo.py
+          PYTHONPATH=.:tests python tests/browser_model.py
 

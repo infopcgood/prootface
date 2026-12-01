@@ -1,6 +1,8 @@
 import {Renderer} from './renderer.mjs';
+import {PerformanceStats} from './performance.mjs';
+const stats=new PerformanceStats();
 const $=s=>document.querySelector(s);
-async function json(url){const r=await fetch(url);if(!r.ok)throw Error(await r.text());return r.json();}
+async function json(url){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);try{const r=await fetch(url,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error(await r.text());return await r.json();}finally{clearTimeout(timer);}}
 async function post(url,data){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error);$('#error').textContent='';}catch(e){$('#error').textContent=e.message;}}
 const [character,panel,info]=await Promise.all([json('/api/character'),json('/api/panel-layout'),json('/api/demo-info')]);
 const [fw,fh]=panel.frame_size,fit=panel.fit,points=panel.positions;
@@ -12,14 +14,14 @@ function hull(points){
  return lower.slice(0,-1).concat(upper.slice(0,-1));
 }
 const outline=hull(points),front=Object.values(Object.fromEntries([...new Set(points.map(p=>p[1]))].sort((a,b)=>a-b).map(y=>[String(y),[Math.max(...points.filter(p=>p[1]===y).map(p=>p[0])),y]])));
-const renderers=['left','right'].map(side=>{const c=document.createElement('canvas');c.className='source-canvas';document.body.append(c);return new Renderer(c,side,character);});
+const renderers=['left','right'].map(side=>{const c=document.createElement('canvas');c.className='source-canvas';document.body.append(c);const r=new Renderer(c,side,character);r.renderSize=[fw,fh];return r;});
 const motionLayouts=renderers.map(r=>r.displayLayout);
 $('#pullback').disabled=!motionLayouts.some(l=>l?.regions.some(r=>r.pose_offsets));
 $('#corners').disabled=!motionLayouts.some(l=>l?.regions.some(r=>r.corner_drop));
 const scratch=document.createElement('canvas');scratch.width=fw;scratch.height=fh;const sx=scratch.getContext('2d',{willReadFrequently:true});
 const samplePoints=points.map(([x,y])=>[(x-fit.offset_mm[0])/fit.mm_per_pixel,(y-fit.offset_mm[1])/fit.mm_per_pixel]);
 let state=null,lastSequence=-1,lastGroup=-1,force=true,presentation=24;
-const placement={nose:1,mouth:1};let samples=[],drawn=0;
+const placement={nose:1,mouth:1};let samples=[],drawn=0,serverPerformance=null,previousRender=null;
 $('#panel-info').textContent=points.length.toLocaleString()+' LED positions per complete fabrication layout · opposite layout mirrored for this visual preview';
 function sample(data,x,y){
  if(x<0||y<0||x>=fw-1||y>=fh-1)return [0,0,0];
@@ -46,19 +48,41 @@ function drawPanel(side,data){
 function render(){
  if(!state)return;
  const pose={...state.pose,layout_nose_forward:placement.nose,layout_mouth_forward:placement.mouth};
- samples=renderers.map((r,i)=>{r.draw(pose,state.style);sx.clearRect(0,0,fw,fh);sx.drawImage(r.canvas,0,0,fw,fh);return drawPanel(i,sx.getImageData(0,0,fw,fh).data);});
+ const started=performance.now();
+ samples=renderers.map((r,i)=>{const a=performance.now();r.draw(pose,state.style);const b=performance.now();
+  sx.clearRect(0,0,fw,fh);sx.drawImage(r.canvas,0,0,fw,fh);const pixels=sx.getImageData(0,0,fw,fh).data,c=performance.now();
+  const colors=drawPanel(i,pixels),d=performance.now();stats.observe('scene_submit',b-a);stats.observe('copy_readback',c-b);stats.observe('panel_draw',d-c);return colors;});
+ const finished=performance.now();stats.observe('both_sides',finished-started);stats.event('rendered');
+ if(previousRender!==null)stats.observe('render_interval',finished-previousRender);previousRender=finished;
  drawn++;force=false;
 }
-const events=new EventSource('/api/events');
-events.onmessage=e=>{try{
- const next=JSON.parse(e.data);if(!next.pose||next.sequence<=lastSequence)return;lastSequence=next.sequence;state=next;
+function accept(next){
+ if(!next.pose||next.sequence<=lastSequence)return;lastSequence=next.sequence;state=next;stats.event('states');
  $('#connection').textContent=next.mode==='live'?(next.tracking?'Live tracking':'Waiting for UDP'):'Connected · '+next.mode;
  $('#scene').textContent=(next.expression?.parts?.mouth?.selected??'neutral')+' · '+next.label;
  $('#pause').textContent=next.replay?.paused?'Resume':'Pause';$('#pause').disabled=next.mode!=='replay';
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===next.mode));
  document.querySelectorAll('[data-expression]').forEach(b=>b.classList.toggle('selected',b.dataset.expression===next.expression?.parts?.[$('#part').value==='eyes'?'eyes':'mouth']?.selected));
- }catch(e){$('#error').textContent=e.message;}};
-events.onerror=()=>$('#connection').textContent='Reconnecting';
+}
+let polling=false,inFlight=0,maxInFlight=0;
+async function poll(){
+ const started=performance.now();polling=true;inFlight++;maxInFlight=Math.max(maxInFlight,inFlight);
+ try{const next=await json('/api/animation');stats.observe('state_request',performance.now()-started);accept(next);}
+ catch(e){$('#connection').textContent='Reconnecting';$('#error').textContent=e.message;}
+ finally{inFlight--;polling=false;setTimeout(poll,Math.max(0,1000/24-(performance.now()-started)));}
+}
+poll();
+function diagnostics(){return {client:stats.snapshot(),server:serverPerformance,source_size:[fw,fh],presentation_fps:presentation,max_in_flight:maxInFlight,
+ graphics:renderers.map(r=>{const gl=r.gl,e=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER);})};}
+const number=x=>Number.isFinite(x)?x.toFixed(1):'—';
+async function updatePerformance(){
+ try{serverPerformance=await json('/api/performance');const c=stats.snapshot(),s=serverPerformance.application;
+  $('#performance-status').textContent='Controller '+number(s?.rates_hz?.ticks)+' Hz · received '+number(c.rates_hz.states)+' Hz · displayed '+number(c.rates_hz.rendered)+' fps · both-side render p95 '+number(c.timings.both_sides?.p95_ms)+' ms · state request p95 '+number(c.timings.state_request?.p95_ms)+' ms · source '+fw+' × '+fh+' per side';
+ }catch(e){$('#performance-status').textContent='Performance request failed: '+e.message;}
+ setTimeout(updatePerformance,2000);
+}
+$('#download-performance').onclick=()=>{const blob=new Blob([JSON.stringify(diagnostics(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='prootface-performance.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+updatePerformance();
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>post('/api/control',{mode:b.dataset.mode});
 $('#pause').onclick=()=>post('/api/replay',{paused:!state?.replay?.paused});
 for(const name of info.expressions){const b=document.createElement('button');b.textContent=name;b.dataset.expression=name;b.onclick=()=>post('/api/expression',{expression:name,part:$('#part').value});$('#expressions').append(b);}
@@ -75,6 +99,6 @@ function animate(){
  if(state&&(force||group!==lastGroup)){lastGroup=group;render();}
  requestAnimationFrame(animate);
 }
-window.prootfaceDemo={get state(){return state;},get samples(){return samples;},get ready(){return renderers.every(r=>r.textureReady)&&drawn>1;},get drawn(){return drawn;},renderers,panel,setPlacement,render};
+window.prootfaceDemo={get state(){return state;},get samples(){return samples;},get ready(){return renderers.every(r=>r.textureReady)&&drawn>1;},get drawn(){return drawn;},renderers,panel,setPlacement,render,diagnostics,get polling(){return polling;}};
 requestAnimationFrame(animate);
 

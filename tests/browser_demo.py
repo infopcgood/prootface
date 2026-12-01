@@ -39,9 +39,9 @@ def main():
         try:
             with sync_playwright() as playwright:
                 browser=playwright.chromium.launch(headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
-                page=browser.new_page(viewport=dict(width=1400,height=1050),device_scale_factor=1)
+                page=browser.new_page(viewport=dict(width=1400,height=1050),device_scale_factor=2)
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                page.goto(f'http://127.0.0.1:{server.server_port}',wait_until='networkidle')
+                page.goto(f'http://127.0.0.1:{server.server_port}',wait_until='domcontentloaded')
                 page.wait_for_function('window.prootfaceDemo?.ready',timeout=30000)
                 assert page.evaluate('prootfaceDemo.samples.some(s=>s.some(p=>Math.max(...p)>5))')
                 page.click('#pause');page.wait_for_function('prootfaceDemo.state.replay.paused')
@@ -90,6 +90,14 @@ def main():
                     }""",dict(pixels=rgba.ravel().tolist(),layout=definition,side=name,pose=pose))
                     rendered=np.array(result,dtype=np.uint8).reshape(10,10,4)[:,:,:3][:,:,::-1]
                     assert np.array_equal(rendered,expected[:,side*10:(side+1)*10]),name
+                page.wait_for_function("prootfaceDemo.diagnostics().client.timings.both_sides?.samples>1")
+                diagnostic=page.evaluate("prootfaceDemo.diagnostics()")
+                assert diagnostic['max_in_flight']==1
+                assert page.evaluate('prootfaceDemo.renderers.every(r=>r.canvas.width===96&&r.canvas.height===72)')
+                assert page.request.get(f'http://127.0.0.1:{server.server_port}/api/performance').json()['sequence']>0
+                lean=page.request.get(f'http://127.0.0.1:{server.server_port}/api/animation').json()
+                assert 'pose' in lean and 'raw' not in lean and 'calibration' not in lean
+                print('Browser stage timings (CI, not CM4):',json.dumps(diagnostic))
                 assert not errors,errors
                 browser.close()
         finally:

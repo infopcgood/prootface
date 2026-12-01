@@ -93,3 +93,14 @@ The repository includes the current corrected mesh, matching texture, style and
 visual panel layout. Its 24 Hz sample is generated from scripted controls and
 contains no wearer recording. A fresh checkout runs the panel demo directly;
 the preparation command remains available for separately managed private assets.
+
+## Performance diagnostics and native replay
+
+Browser review uses fixed source resolution, contiguous corner-copy runs and
+latest-only HTTP pulls. It reports local stage times and actual display rate.
+HTTP reports bounded controller timings; native EGL and RenderWorker add stage,
+queue and drop metrics. CLI probes measure HTTP/controller progress or unpaced
+native rendering with the published model. ROS adds replay of that sample,
+current-model defaults, producer/driver metrics and explicit map conversion.
+CM4 throughput and real LED latency still require device measurements; CI checks
+software behavior and original synthetic driver output only.

@@ -1,6 +1,8 @@
 """Bounded latest-pose handoff; the graphics context belongs to its worker."""
 from dataclasses import dataclass
 import threading
+import time
+from .metrics import Metrics
 
 
 @dataclass(frozen=True)
@@ -8,6 +10,8 @@ class RenderedFrame:
     sequence: int
     pose_time: float
     pixels: object
+    render_ms: float = 0.
+    queue_ms: float = 0.
 
 
 class RenderWorker:
@@ -20,6 +24,8 @@ class RenderWorker:
         self._stopping = False
         self._error = None
         self.info = {}
+        self.metrics = Metrics()
+        self.renderer_metrics = None
         self.dropped_pending = 0
         self._ready = threading.Event()
         self._thread = threading.Thread(
@@ -50,7 +56,9 @@ class RenderWorker:
                 raise RuntimeError('Render worker is closed')
             if self._pending is not None:
                 self.dropped_pending += 1
-            self._pending = (sequence, pose_time, dict(pose))
+                self.metrics.event('pending_replaced')
+            self._pending = (sequence, pose_time, dict(pose), time.perf_counter())
+            self.metrics.event('submitted')
             self._condition.notify()
 
     def poll(self):
@@ -71,6 +79,7 @@ class RenderWorker:
         try:
             renderer = factory()
             self.info = dict(renderer.info)
+            self.renderer_metrics = getattr(renderer, 'metrics', None)
             self._ready.set()
             while True:
                 with self._condition:
@@ -79,11 +88,20 @@ class RenderWorker:
                     )
                     if self._stopping:
                         break
-                    sequence, now, pose = self._pending
+                    sequence, now, pose, queued = self._pending
                     self._pending = None
-                frame = RenderedFrame(sequence, now, renderer.render_atlas(pose))
+                started = time.perf_counter()
+                pixels = renderer.render_atlas(pose)
+                render_ms = (time.perf_counter()-started)*1000
+                queue_ms = (started-queued)*1000
+                self.metrics.observe('render', render_ms)
+                self.metrics.observe('queue', queue_ms)
+                self.metrics.event('rendered')
+                frame = RenderedFrame(sequence, now, pixels, render_ms, queue_ms)
                 with self._condition:
                     if not self._stopping:
+                        if self._completed is not None:
+                            self.metrics.event('ready_replaced')
                         self._completed = frame
         except BaseException as exc:
             self._fail(exc)
@@ -109,6 +127,10 @@ class RenderWorker:
         self._thread.join(10)
         if self._thread.is_alive():
             raise RuntimeError('Graphics worker did not stop')
+
+    def performance_snapshot(self):
+        return dict(graphics=dict(self.info), worker=self.metrics.snapshot(),
+                    renderer=self.renderer_metrics.snapshot() if self.renderer_metrics else None)
 
     def __enter__(self):
         return self

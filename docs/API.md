@@ -291,3 +291,18 @@ normalized geometry to integer pixels with floor(value*extent+0.5).
 without changing its source. Native and browser renderers use equivalent rules.
 This is display placement, independent of blendshape deformation, emotion and
 physical LED wiring. See [DEMO.md](DEMO.md) for the interactive panel review.
+
+## Performance and latest-state API
+
+GET /api/animation returns the latest sequence, pose/style, mode/label, tracking
+status, replay state when present, and selected expressions. It omits raw
+measurements/calibration data. Clients should keep at most one request in flight.
+Existing /api/state and /api/events retain their contracts.
+
+GET /api/performance returns sequence, mode, tracking_age_ms and application
+metrics, plus renderer/pipeline metrics when the ROS adapter supplies them.
+Metrics retain at most 240 durations per stage and five-second event rates;
+counts are lifetime totals. Durations are milliseconds with samples, mean_ms,
+p50_ms, p95_ms and max_ms. These do not establish physical end-to-end latency.
+RenderWorker.performance_snapshot adds graphics, worker and renderer sections;
+RenderedFrame adds render_ms and queue_ms without changing its first three fields.

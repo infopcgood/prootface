@@ -68,7 +68,7 @@ export class Renderer{
  }
  draw(pose,style){
   const gl=this.gl,c=this.renderCanvas;const dpr=Math.min(2,window.devicePixelRatio||1);
-  const width=Math.round(this.canvas.clientWidth*dpr),height=Math.round(this.canvas.clientHeight*dpr);
+  const width=this.renderSize?.[0]??Math.round(this.canvas.clientWidth*dpr),height=this.renderSize?.[1]??Math.round(this.canvas.clientHeight*dpr);
   if(c.width!==width||c.height!==height){c.width=width;c.height=height;}
   if(this.displayLayout&&(this.canvas.width!==width||this.canvas.height!==height)){this.canvas.width=width;this.canvas.height=height;}
   gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);

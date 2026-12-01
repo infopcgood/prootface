@@ -67,7 +67,8 @@ export function composeDisplayLayout(source,canvas,layout,pose,side){
  for(const {pixels:[x0,y0,x1,y1]} of regions)ctx.fillRect(x0,y0,x1-x0,y1-y0);
  ctx.globalCompositeOperation='lighten';
  for(const {pixels:[x0,y0,x1,y1,dx,dy],columns} of regions){
-  if(columns){for(let x=x0;x<x1;x++)ctx.drawImage(source,x,y0,1,y1-y0,x+dx,y0+dy+columns[x],1,y1-y0);}
+  if(columns){for(let x=x0;x<x1;){let end=x+1;while(end<x1&&columns[end]===columns[x])end++;
+    ctx.drawImage(source,x,y0,end-x,y1-y0,x+dx,y0+dy+columns[x],end-x,y1-y0);x=end;}}
   else ctx.drawImage(source,x0,y0,x1-x0,y1-y0,x0+dx,y0+dy,x1-x0,y1-y0);
  }
  ctx.globalCompositeOperation='source-over';

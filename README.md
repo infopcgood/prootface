@@ -8,6 +8,9 @@ contrast, observed-motion accents, expression and rounded forward reach.
 Contact interrupts articulation; lost tracking relaxes toward rest. Narrowing
 is a rounding proxy, not independent protrusion or phoneme recognition.
 
+[Measure lag and native CM4 rendering](docs/PERFORMANCE.md) explains the browser
+readout, saved reports, benchmark and ROS display timings.
+
 [Runtime API reference](docs/API.md) covers Python calls, controls, style bounds,
 HTTP endpoints, frame layout and worker lifecycle.
 

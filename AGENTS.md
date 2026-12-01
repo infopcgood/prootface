@@ -54,3 +54,8 @@
   expressions. Setup and asset correction must be runnable from the repository
   against existing private assets. The authorized assets/current/ snapshot must
   also run directly from a checkout without another code ZIP or private download.
+
+- Keep performance reporting bounded and identify the measurement boundary.
+  Browser client work is not CM4 native work; driver send time is not photon
+  latency. Latest-state polling must have at most one in-flight request.
+  Preserve 24 Hz control and held 24/12/6 presentation when optimizing.

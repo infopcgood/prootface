@@ -15,6 +15,7 @@ from .expressions import ExpressionController, ExpressionRig
 from .model import Animator, NEUTRAL, Style, demo_controls, pose_from_controls, retarget
 from .openseeface import decode_packet
 from .timing import ANIMATION_FPS, FRAME_SECONDS
+from .metrics import Metrics
 
 TRACKING_TIMEOUT = 0.25
 
@@ -43,6 +44,17 @@ class Application:
         self.contact_pending = False
         self.expression_rig = ExpressionRig()
         self.expressions = ExpressionController(self.expression_rig.available)
+        self.metrics = Metrics()
+        self.performance_extra = None
+        self.previous_tick = None
+
+    def performance_snapshot(self):
+        with self.lock:
+            result = dict(application=self.metrics.snapshot(), sequence=self.sequence,
+                          mode=self.mode, tracking_age_ms=self.snapshot.get('age_ms'))
+        if self.performance_extra is not None:
+            result.update(self.performance_extra())
+        return result
 
     def configure_character(self, character):
         """Configure available expression banks before the first animation tick."""
@@ -86,6 +98,7 @@ class Application:
                         self.session.add(m.signals(), m.aperture_ratio)
 
     def tick(self, now: float):
+        work_started = time.perf_counter()
         with self.lock:
             self.expressions._time(now)
             age = now - self.latest.received_at if self.latest else None
@@ -120,6 +133,12 @@ class Application:
                 limitations=["rounding is a narrowing proxy", "seal is inferred from lip aperture",
                              "specialized consonant channels are not inferred from OpenSeeFace"],
             )
+
+            if self.previous_tick is not None:
+                self.metrics.observe('controller_interval', (now-self.previous_tick)*1000)
+            self.previous_tick = now
+            self.metrics.observe('controller_work', (time.perf_counter()-work_started)*1000)
+            self.metrics.event('ticks')
 
     def command(self, path: str, data: dict, *, now=None):
         """Apply one validated command; invalid commands leave state unchanged."""
@@ -179,6 +198,7 @@ def make_http_server(app, host, port, character_path):
     """Host the same UI/calibration state without creating input sockets or clocks."""
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        disable_nagle_algorithm = True
 
         def log_message(self, fmt, *values):
             return
@@ -204,6 +224,17 @@ def make_http_server(app, host, port, character_path):
                 with app.lock:
                     body = json.dumps(app.snapshot)
                 self.respond(200, body)
+            elif path == '/api/performance':
+                self.respond(200, json.dumps(app.performance_snapshot()))
+            elif path == '/api/animation':
+                # Slow clients pull the latest pose, without an SSE backlog.
+                with app.lock:
+                    snapshot = app.snapshot
+                    state = {k: snapshot[k] for k in ('sequence','mode','label','pose','style',
+                        'tracking','age_ms','replay') if k in snapshot}
+                    state['expression'] = dict(parts={k: dict(selected=v['selected']) for k,v in
+                        snapshot.get('expression',{}).get('parts',{}).items()})
+                self.respond(200, json.dumps(state, separators=(',',':')))
             elif path == "/api/events":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")

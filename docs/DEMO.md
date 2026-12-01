@@ -77,3 +77,11 @@ port; the existing ROS receiver continues to own its socket independently.
 The same corrected character/texture can be used by the ROS renderer with an
 updated core. The visual panel layout supplied for the demo must not be passed
 to a hardware driver as its wiring map.
+
+## Measure lag
+
+The Performance section reports controller/received/display rates and client
+render/request p95. Download measurements during the problem. This browser uses
+fixed source resolution and requests only the latest state; no old-pose queue
+is retained. See [PERFORMANCE.md](PERFORMANCE.md) for loopback/network probes,
+native CM4 benchmarks and ROS display-stage timings.
