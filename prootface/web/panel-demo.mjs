@@ -20,7 +20,7 @@ $('#pullback').disabled=!motionLayouts.some(l=>l?.regions.some(r=>r.pose_offsets
 $('#corners').disabled=!motionLayouts.some(l=>l?.regions.some(r=>r.corner_drop));
 const scratch=document.createElement('canvas');scratch.width=fw;scratch.height=fh;const sx=scratch.getContext('2d',{willReadFrequently:true});
 const samplePoints=points.map(([x,y])=>[(x-fit.offset_mm[0])/fit.mm_per_pixel,(y-fit.offset_mm[1])/fit.mm_per_pixel]);
-let state=null,lastSequence=-1,lastGroup=-1,force=true,presentation=24;
+let state=null,serverInstance=null,lastSequence=-1,lastGroup=-1,force=true,presentation=24;
 const placement={nose:1,mouth:1};let samples=[],drawn=0,serverPerformance=null,previousRender=null;
 $('#panel-info').textContent=points.length.toLocaleString()+' LED positions per complete fabrication layout · opposite layout mirrored for this visual preview';
 function sample(data,x,y){
@@ -57,6 +57,7 @@ function render(){
  drawn++;force=false;
 }
 function accept(next){
+ if(next.server_instance!==serverInstance){serverInstance=next.server_instance;lastSequence=-1;lastGroup=-1;force=true;}
  if(!next.pose||next.sequence<=lastSequence)return;lastSequence=next.sequence;state=next;stats.event('states');
  $('#connection').textContent=next.mode==='live'?(next.tracking?'Live tracking':'Waiting for UDP'):'Connected · '+next.mode;
  $('#scene').textContent=(next.expression?.parts?.mouth?.selected??'neutral')+' · '+next.label;

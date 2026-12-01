@@ -85,3 +85,6 @@ render/request p95. Download measurements during the problem. This browser uses
 fixed source resolution and requests only the latest state; no old-pose queue
 is retained. See [PERFORMANCE.md](PERFORMANCE.md) for loopback/network probes,
 native CM4 benchmarks and ROS display-stage timings.
+
+A restarted server changes its instance identifier, so the panel client accepts
+the new sequence immediately instead of waiting for the old counter to catch up.

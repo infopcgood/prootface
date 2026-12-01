@@ -98,6 +98,9 @@ def main():
                 lean=page.request.get(f'http://127.0.0.1:{server.server_port}/api/animation').json()
                 assert 'pose' in lean and 'raw' not in lean and 'calibration' not in lean
                 print('Browser stage timings (CI, not CM4):',json.dumps(diagnostic))
+                replacement=page.evaluate('({...prootfaceDemo.state,server_instance:"restarted-test",sequence:1})')
+                page.route('**/api/animation',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps(replacement)))
+                page.wait_for_function('prootfaceDemo.state.server_instance==="restarted-test"&&prootfaceDemo.state.sequence===1')
                 assert not errors,errors
                 browser.close()
         finally:

@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import threading
 import time
+import uuid
 from urllib.parse import urlsplit
 
 from .calibration import CalibrationSession, Profile
@@ -37,6 +38,7 @@ class Application:
         self.rejected = 0
         self.received = 0
         self.sequence = 0
+        self.server_instance = uuid.uuid4().hex
         self.started = time.monotonic()
         self.stop = threading.Event()
         self.snapshot = {}
@@ -50,7 +52,7 @@ class Application:
 
     def performance_snapshot(self):
         with self.lock:
-            result = dict(application=self.metrics.snapshot(), sequence=self.sequence,
+            result = dict(application=self.metrics.snapshot(), sequence=self.sequence,server_instance=self.server_instance,
                           mode=self.mode, tracking_age_ms=self.snapshot.get('age_ms'))
         if self.performance_extra is not None:
             result.update(self.performance_extra())
@@ -232,6 +234,7 @@ def make_http_server(app, host, port, character_path):
                     snapshot = app.snapshot
                     state = {k: snapshot[k] for k in ('sequence','mode','label','pose','style',
                         'tracking','age_ms','replay') if k in snapshot}
+                    state['server_instance'] = app.server_instance
                     state['expression'] = dict(parts={k: dict(selected=v['selected']) for k,v in
                         snapshot.get('expression',{}).get('parts',{}).items()})
                 self.respond(200, json.dumps(state, separators=(',',':')))
