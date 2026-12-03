@@ -4,62 +4,82 @@ import re
 from functools import lru_cache
 
 
+def _finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _number_list(value, size):
+    return isinstance(value, list) and len(value) == size and all(_finite_number(v) for v in value)
+
+
+def _channel_name(value):
+    return isinstance(value, str) and re.fullmatch(r'[a-z][a-z0-9_]*', value) is not None
+
+
+def _corner_clearance(corner, schema):
+    if schema < 3 or not isinstance(corner, dict):
+        raise ValueError('Corner clearance requires display layout schema 3')
+
+    span = corner.get('x_range')
+    amount = corner.get('amount')
+    default = corner.get('default', 1.)
+    weights = corner.get('pose_weights')
+    if not (
+        _number_list(span, 2) and 0 <= span[0] < span[1] <= 1
+        and _finite_number(amount) and 0 <= amount <= .25
+        and _finite_number(default) and 0 <= default <= 1
+        and isinstance(weights, dict) and 1 <= len(weights) <= 16
+        and all(_channel_name(k) and _finite_number(v) and 0 <= v <= 1 for k, v in weights.items())
+    ):
+        raise ValueError('Invalid corner clearance profile')
+    return dict(x_range=list(span), amount=amount, pose_weights=dict(weights), default=default)
+
+
+def _display_region(region, schema):
+    if not isinstance(region, dict):
+        raise ValueError('Invalid display region')
+    rect = region.get('rect')
+    offset = region.get('offset')
+    control = region.get('control')
+    if not (
+        _number_list(rect, 4) and _number_list(offset, 2)
+        and 0 <= rect[0] < rect[2] <= 1 and 0 <= rect[1] < rect[3] <= 1
+        and all(abs(v) <= 1 for v in offset)
+        and isinstance(control, str) and re.fullmatch(r'layout_[a-z][a-z0-9_]*', control)
+    ):
+        raise ValueError('Invalid display region rectangle, offset or control')
+
+    motions = region.get('pose_offsets', {})
+    if not isinstance(motions, dict) or len(motions) > 16:
+        raise ValueError('Invalid pose-dependent display offsets')
+    if motions and schema < 2:
+        raise ValueError('Pose-dependent placement requires display layout schema 2')
+    for channel, vector in motions.items():
+        if not (_channel_name(channel) and _number_list(vector, 2) and all(abs(v) <= 1 for v in vector)):
+            raise ValueError('Invalid pose-dependent display offset')
+    for axis, base_offset in enumerate(offset):
+        if abs(base_offset) + sum(abs(v[axis]) for v in motions.values()) > 1:
+            raise ValueError('Combined display offsets exceed one frame')
+
+    result = dict(rect=list(rect), offset=list(offset), control=control)
+    if motions:
+        result['pose_offsets'] = {k: list(v) for k, v in motions.items()}
+    corner = region.get('corner_drop')
+    if corner is not None:
+        result['corner_drop'] = _corner_clearance(corner, schema)
+    return result
+
+
 def validate_display_layout(definition):
     if definition is None:
         return None
-    if not isinstance(definition, dict) or definition.get('schema') not in (1,2,3):
+    if not isinstance(definition, dict) or definition.get('schema') not in (1, 2, 3):
         raise ValueError('Invalid display layout schema')
     regions = definition.get('regions')
     if not isinstance(regions, list) or not 1 <= len(regions) <= 16:
         raise ValueError('Display layout requires 1 to 16 regions')
-    result = []
-    for region in regions:
-        if not isinstance(region, dict):
-            raise ValueError('Invalid display region')
-        rect, offset, control = region.get('rect'), region.get('offset'), region.get('control')
-        if (not isinstance(rect, list) or len(rect) != 4
-                or not isinstance(offset, list) or len(offset) != 2
-                or any(isinstance(v, bool) or not isinstance(v, (int,float)) or not math.isfinite(v)
-                       for v in rect+offset)
-                or not (0 <= rect[0] < rect[2] <= 1 and 0 <= rect[1] < rect[3] <= 1)
-                or any(abs(v) > 1 for v in offset)
-                or not isinstance(control, str) or not re.fullmatch(r'layout_[a-z][a-z0-9_]*',control)):
-            raise ValueError('Invalid display region rectangle, offset or control')
-        motions = region.get('pose_offsets', {})
-        if not isinstance(motions,dict) or len(motions)>16:
-            raise ValueError('Invalid pose-dependent display offsets')
-        if motions and definition['schema']<2:
-            raise ValueError('Pose-dependent placement requires display layout schema 2')
-        for channel, vector in motions.items():
-            if (not isinstance(channel,str) or not re.fullmatch(r'[a-z][a-z0-9_]*',channel)
-                    or not isinstance(vector,list) or len(vector)!=2
-                    or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v)
-                           or abs(v)>1 for v in vector)):
-                raise ValueError('Invalid pose-dependent display offset')
-        if any(abs(offset[k])+sum(abs(v[k]) for v in motions.values())>1 for k in range(2)):
-            raise ValueError('Combined display offsets exceed one frame')
-        item=dict(rect=list(rect),offset=list(offset),control=control)
-        if motions:
-            item['pose_offsets']={k:list(v) for k,v in motions.items()}
-        corner=region.get('corner_drop')
-        if corner is not None:
-            if definition['schema']<3 or not isinstance(corner,dict):
-                raise ValueError('Corner clearance requires display layout schema 3')
-            span,amount,weights,default=(corner.get('x_range'),corner.get('amount'),
-                                       corner.get('pose_weights'),corner.get('default',1.))
-            if (not isinstance(span,list) or len(span)!=2
-                    or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in span)
-                    or not 0<=span[0]<span[1]<=1
-                    or isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or not 0<=amount<=.25
-                    or isinstance(default,bool) or not isinstance(default,(int,float)) or not math.isfinite(default) or not 0<=default<=1
-                    or not isinstance(weights,dict) or not weights or len(weights)>16
-                    or any(not isinstance(k,str) or not re.fullmatch(r'[a-z][a-z0-9_]*',k)
-                           or isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not 0<=v<=1
-                           for k,v in weights.items())):
-                raise ValueError('Invalid corner clearance profile')
-            item['corner_drop']=dict(x_range=list(span),amount=amount,pose_weights=dict(weights),default=default)
-        result.append(item)
-    return dict(schema=definition['schema'],regions=result)
+    schema = definition['schema']
+    return dict(schema=schema, regions=[_display_region(region, schema) for region in regions])
 
 
 def region_pixels(region, width, height, mirrored=False, amount=1, pose=None):
@@ -70,7 +90,7 @@ def region_pixels(region, width, height, mirrored=False, amount=1, pose=None):
     dx,dy = region['offset']
     for channel, vector in region.get('pose_offsets',{}).items():
         value=(pose or {}).get(channel,0.)
-        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):
+        if not _finite_number(value):
             raise ValueError('Non-finite display motion')
         value=min(1.,max(0.,value))
         dx += value*vector[0]
@@ -104,7 +124,7 @@ def corner_column_shifts(region,width,height,mirrored=False,amount=1.,pose=None)
     strength=corner['default'] if not any(k in pose for k in weights) else 0.
     for key,gain in weights.items():
         value=pose.get(key,0.)
-        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):
+        if not _finite_number(value):
             raise ValueError('Non-finite corner clearance weight')
         strength+=min(1.,max(0.,value))*gain
     if not math.isfinite(amount):
