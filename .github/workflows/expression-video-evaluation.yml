@@ -25,7 +25,8 @@ jobs:
           git clone https://github.com/emilianavt/OpenSeeFace.git /tmp/OpenSeeFace
           git -C /tmp/OpenSeeFace checkout 50c09741897010faad721a218b2bbe14ecad6251
           python -m pip install numpy==1.26.4 onnxruntime==1.18.1 opencv-python-headless==4.10.0.84 pillow==10.4.0
-          command -v ffmpeg >/dev/null || sudo apt-get install -y ffmpeg
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
       - name: Download RAVDESS speech video archive
         run: |
           curl --fail --location --retry 2 --retry-max-time 180 --max-time 120 \
