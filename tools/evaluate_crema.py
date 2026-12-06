@@ -24,7 +24,8 @@ def frames(name, scratch):
                     f'{SOURCE}/{source.name}', '-o', str(source)], check=True)
     pixels = subprocess.check_output(
         [get_ffmpeg_exe(), '-loglevel', 'error', '-threads', '1', '-i', str(source),
-         '-vf', f'fps={FPS},scale=640:360', '-an', '-f', 'rawvideo',
+         '-vf', f'fps={FPS},scale=640:360:force_original_aspect_ratio=decrease:force_divisible_by=2,'
+         'pad=640:360:(ow-iw)/2:(oh-ih)/2', '-an', '-f', 'rawvideo',
          '-pix_fmt', 'bgr24', '-threads', '1', 'pipe:1'],
     )
     return np.frombuffer(pixels, np.uint8).reshape(-1, 360, 640, 3)
