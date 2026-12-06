@@ -1,0 +1,37 @@
+name: Follow face on CREMA-D clips
+on:
+  push:
+    branches: [eval/follow-face-video]
+    paths:
+      - '.github/workflows/crema-video-evaluation.yml'
+      - 'tools/evaluate_crema.py'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        actor: ['1001', '1002', '1003', '1004']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Prepare OpenSeeFace
+        run: |
+          git clone https://github.com/emilianavt/OpenSeeFace.git /tmp/OpenSeeFace
+          git -C /tmp/OpenSeeFace checkout 50c09741897010faad721a218b2bbe14ecad6251
+          python -m pip install numpy==1.26.4 onnxruntime==1.18.1 opencv-python-headless==4.10.0.84 pillow==10.4.0 imageio-ffmpeg==0.6.0
+      - name: Score acted expressions
+        run: |
+          python tools/evaluate_crema.py --actor '${{ matrix.actor }}' \
+            --osf-root /tmp/OpenSeeFace --output local/crema-evaluation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crema-actor-${{ matrix.actor }}-follow-face
+          path: local/crema-evaluation/
+          retention-days: 7
