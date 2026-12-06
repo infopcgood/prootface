@@ -1,0 +1,43 @@
+name: Follow face video evaluation
+on:
+  push:
+    branches: [eval/follow-face-video]
+    paths:
+      - '.github/workflows/expression-video-evaluation.yml'
+      - 'tools/evaluate_expressions.py'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        actor: ['01', '02', '03']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Prepare upstream tracker
+        run: |
+          git clone https://github.com/emilianavt/OpenSeeFace.git /tmp/OpenSeeFace
+          git -C /tmp/OpenSeeFace checkout 50c09741897010faad721a218b2bbe14ecad6251
+          python -m pip install numpy==1.26.4 onnxruntime==1.18.1 opencv-python-headless==4.10.0.84 pillow==10.4.0
+          command -v ffmpeg >/dev/null || sudo apt-get install -y ffmpeg
+      - name: Download RAVDESS speech video archive
+        run: |
+          curl --fail --location --retry 2 --retry-max-time 180 --max-time 120 \
+            'https://zenodo.org/records/1188976/files/Video_Speech_Actor_${{ matrix.actor }}.zip?download=1' \
+            -o /tmp/ravdess.zip
+      - name: Replay tracker samples through Follow face
+        run: |
+          python tools/evaluate_expressions.py --actor '${{ matrix.actor }}' \
+            --archive /tmp/ravdess.zip --osf-root /tmp/OpenSeeFace --output local/expression-evaluation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ravdess-actor-${{ matrix.actor }}-follow-face
+          path: local/expression-evaluation/
+          retention-days: 7
