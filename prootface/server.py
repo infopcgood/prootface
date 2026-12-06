@@ -15,6 +15,7 @@ from .calibration import CalibrationSession, Profile
 from .expressions import ExpressionController, ExpressionRig
 from .model import Animator, NEUTRAL, Style, demo_controls, pose_from_controls, retarget
 from .openseeface import decode_packet
+from .reaction import AUTO_BANKS, FaceReaction
 from .timing import ANIMATION_FPS, FRAME_SECONDS
 from .metrics import Metrics
 
@@ -46,6 +47,8 @@ class Application:
         self.contact_pending = False
         self.expression_rig = ExpressionRig()
         self.expressions = ExpressionController(self.expression_rig.available)
+        self.reaction = FaceReaction()
+        self.follow_face = False
         self.metrics = Metrics()
         self.performance_extra = None
         self.previous_tick = None
@@ -69,8 +72,20 @@ class Application:
 
     def select_expression(self, name, now=None, *, part='face', hold=0., transition=.2):
         with self.lock:
-            self.expressions.select(name, time.monotonic() if now is None else now,
-                                    part=part, hold=hold, transition=transition)
+            now = time.monotonic() if now is None else now
+            if name == 'auto':
+                if part != 'face' or hold != 0:
+                    raise ValueError('Follow face applies to the whole face and has no hold timer')
+                if not AUTO_BANKS.intersection(self.expression_rig.available):
+                    raise ValueError('This character has no expression banks for Follow face')
+                if not self.follow_face:
+                    self.expressions.select('neutral', now, transition=transition)
+                    self.reaction.reset()
+                    self.follow_face = True
+                return
+            self.expressions.select(name, now, part=part, hold=hold, transition=transition)
+            self.follow_face = False
+            self.reaction.reset()
 
     def receive(self, packet: bytes, now: float):
         try:
@@ -121,6 +136,17 @@ class Application:
                     self.contact_pending = False
                 active = fresh
             pose = self.animator.step(target, now, active)
+            if self.follow_face:
+                previous_reaction = self.reaction.name
+                if self.mode == "live" and fresh and self.session.stage is None:
+                    name = self.reaction.update(
+                        target, self.latest.received_at,
+                        self.expression_rig.available, TRACKING_TIMEOUT,
+                    )
+                else:
+                    name = self.reaction.reset()
+                if name != previous_reaction:
+                    self.expressions.select(name, now)
             expression_weights = self.expressions.sample(now)
             pose = self.expression_rig.compose(pose, expression_weights)
             self.sequence += 1
@@ -131,7 +157,8 @@ class Application:
                 calibration=self.session.status(), received=self.received, rejected=self.rejected,
                 raw=self.latest.signals() if self.latest else None,
                 aperture_ratio=self.latest.aperture_ratio if self.latest else None,
-                expression=self.expressions.status(expression_weights),
+                expression={**self.expressions.status(expression_weights),
+                            'follow_face': self.follow_face},
                 limitations=["rounding is a narrowing proxy", "seal is inferred from lip aperture",
                              "specialized consonant channels are not inferred from OpenSeeFace"],
             )
@@ -148,9 +175,10 @@ class Application:
             raise ValueError("Expected command object")
         with self.lock:
             if path == "/api/expression":
-                self.expressions.select(data.get('expression'), time.monotonic() if now is None else now,
-                    part=data.get('part', 'face'), hold=data.get('hold', 0.),
-                    transition=data.get('transition', .2))
+                self.select_expression(
+                    data.get('expression'), now, part=data.get('part', 'face'),
+                    hold=data.get('hold', 0.), transition=data.get('transition', .2),
+                )
             elif path == "/api/control":
                 mode = data.get("mode", self.mode)
                 if mode not in ("manual", "live", "demo"):
@@ -235,8 +263,11 @@ def make_http_server(app, host, port, character_path):
                     state = {k: snapshot[k] for k in ('sequence','mode','label','pose','style',
                         'tracking','age_ms','replay') if k in snapshot}
                     state['server_instance'] = app.server_instance
-                    state['expression'] = dict(parts={k: dict(selected=v['selected']) for k,v in
-                        snapshot.get('expression',{}).get('parts',{}).items()})
+                    expression = snapshot.get('expression', {})
+                    state['expression'] = dict(
+                        follow_face=expression.get('follow_face', False),
+                        parts={k: dict(selected=v['selected']) for k,v in expression.get('parts',{}).items()},
+                    )
                 self.respond(200, json.dumps(state, separators=(',',':')))
             elif path == "/api/events":
                 self.send_response(200)

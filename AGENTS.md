@@ -35,9 +35,11 @@
   parameters in param_server_pkg or new definitions in interface_pkg. Keep all
   Prootface input/output adapters, tests and dependencies in prootface_pkg.
 
-- Expression selection comes from external commands/buttons. Keep the speech
-  controller independent, use expression-specific speech banks, preserve full
-  contact and blinks, and keep expression selections during tracking loss.
+- Manual expression selection comes from external commands/buttons. Follow face
+  is opt-in and uses sustained visible gestures from OpenSeeFace to select
+  authored banks. Keep speech independent and preserve full contact and blinks.
+  Keep manual selections during tracking loss. Automatic expressions return
+  to neutral when valid tracking stops.
 - Anchor expression banks in authored mouth targets. Do not replace their
   identity with curve-only fields to hide blending artifacts. Review mouths
   with neutral eyes and compare rest endpoints to the authored references.

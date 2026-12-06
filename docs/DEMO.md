@@ -48,7 +48,7 @@ fabrication layout is not automatically split into two anatomical displays.
 Pose replay runs at 24 Hz. Presentation may hold frames at 24, 12 or 6 fps.
 Pause holds the replay pose while expression transitions continue. Manual
 checks expose closed, open, wide and rounded controls. Expression buttons use
-the existing external-command API. No emotion inference occurs.
+the existing external-command API.
 
 Before/after and independent forward-placement sliders affect only the browser
 review. The corrected character metadata is the runtime default. Original
@@ -68,8 +68,15 @@ For optional OpenSeeFace input:
 python3 -m prootface.demo --port 8081 --udp-port 11573
 ```
 
-Choose Live UDP. Configure the tracker to send to 127.0.0.1:11573. The
-Tracking/calibration link opens the original five-stage calibration UI at
+Choose Live UDP, then click **Follow face**. Configure the tracker to send to
+127.0.0.1:11573 on the machine running the demo. A held smile selects happy.
+A held frown selects sad, and a frown with lowered brows selects angry.
+The face crossfades while speech and blinks continue. An expression button
+pauses automatic selection until you click **Follow face** again. Follow face
+uses sustained normalized tracker cues. Calibrating first helps it respond to
+your natural resting face and smile.
+
+The Tracking/calibration link opens the original five-stage calibration UI at
 /index.html. Save a wearer profile before evaluating real input. Without
 --udp-port no UDP socket is created. Do not run a second receiver on an occupied
 port; the existing ROS receiver continues to own its socket independently.

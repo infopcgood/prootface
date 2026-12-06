@@ -60,10 +60,14 @@ function accept(next){
  if(next.server_instance!==serverInstance){serverInstance=next.server_instance;lastSequence=-1;lastGroup=-1;force=true;}
  if(!next.pose||next.sequence<=lastSequence)return;lastSequence=next.sequence;state=next;stats.event('states');
  $('#connection').textContent=next.mode==='live'?(next.tracking?'Live tracking':'Waiting for UDP'):'Connected · '+next.mode;
+ const following = next.expression?.follow_face === true;
+ const followButton = $('#follow-face');
+ followButton.classList.toggle('selected', following);
+ followButton.setAttribute('aria-pressed', String(following));
  $('#scene').textContent=(next.expression?.parts?.mouth?.selected??'neutral')+' · '+next.label;
  $('#pause').textContent=next.replay?.paused?'Resume':'Pause';$('#pause').disabled=next.mode!=='replay';
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===next.mode));
- document.querySelectorAll('[data-expression]').forEach(b=>b.classList.toggle('selected',b.dataset.expression===next.expression?.parts?.[$('#part').value==='eyes'?'eyes':'mouth']?.selected));
+ document.querySelectorAll('[data-expression]').forEach(b=>b.classList.toggle('selected',!following&&b.dataset.expression===next.expression?.parts?.[$('#part').value==='eyes'?'eyes':'mouth']?.selected));
 }
 let polling=false,inFlight=0,maxInFlight=0;
 async function poll(){
@@ -86,6 +90,8 @@ $('#download-performance').onclick=()=>{const blob=new Blob([JSON.stringify(diag
 updatePerformance();
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>post('/api/control',{mode:b.dataset.mode});
 $('#pause').onclick=()=>post('/api/replay',{paused:!state?.replay?.paused});
+$('#follow-face').disabled = !info.expressions.some(name => ['happy', 'sad', 'angry'].includes(name));
+$('#follow-face').onclick = () => post('/api/expression', {expression:'auto'});
 for(const name of info.expressions){const b=document.createElement('button');b.textContent=name;b.dataset.expression=name;b.onclick=()=>post('/api/expression',{expression:name,part:$('#part').value});$('#expressions').append(b);}
 function setPlacement(nose,mouth){placement.nose=nose;placement.mouth=mouth;for(const k of ['nose','mouth']){$('#'+k).value=placement[k];$('#'+k+'-value').textContent=Math.round(placement[k]*100)+'%';}$('#before').classList.toggle('selected',nose===0&&mouth===0);$('#after').classList.toggle('selected',nose===1&&mouth===1);force=true;}
 for(const k of ['nose','mouth'])$('#'+k).oninput=e=>setPlacement(k==='nose'?+e.target.value:placement.nose,k==='mouth'?+e.target.value:placement.mouth);

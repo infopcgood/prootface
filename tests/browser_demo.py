@@ -63,8 +63,12 @@ def main():
                 assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.every(a=>!a.corner_drop))')
                 page.check('#corners')
                 assert page.evaluate('prootfaceDemo.renderers.every(r=>r.displayLayout.regions.some(a=>a.corner_drop))')
+                page.click('#follow-face')
+                page.wait_for_function('prootfaceDemo.state.expression.follow_face')
+                assert page.locator('#follow-face').get_attribute('aria-pressed') == 'true'
                 page.click('[data-expression="angry"]')
                 page.wait_for_function('prootfaceDemo.state.pose.blend_expr_angry_rest>.99')
+                assert page.locator('#follow-face').get_attribute('aria-pressed') == 'false'
                 page.click('[data-pose="round"]')
                 page.wait_for_function('prootfaceDemo.state.mode==="manual"&&prootfaceDemo.state.pose.blend_round>.2')
                 page.select_option('#fps','6')

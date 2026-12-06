@@ -155,7 +155,7 @@ loopback for local use. Browser commands must have a matching Origin host.
 | `GET /api/character` | Compiled character JSON, or `null` if absent |
 | `GET /api/character-texture` | PNG sidecar; 404 if absent |
 | `POST /api/control` | `{"mode":"live"}` or `{"mode":"manual","controls":{"opening":0.8,"seal":0}}`; `mode` and partial `controls` are optional. Modes: `demo`, `manual`, `live`. |
-| `POST /api/expression` | `{"expression":"angry"}`; optional part (`face`, `mouth`, `eyes`), hold (0–3600 seconds), transition (0–2 seconds, default 0.2). Zero hold latches until replaced. |
+| `POST /api/expression` | `{"expression":"angry"}`; optional part (`face`, `mouth`, `eyes`), hold (0–3600 seconds), transition (0–2 seconds, default 0.2). Zero hold latches until replaced. `{"expression":"auto"}` enables Follow face for the whole face. |
 | `POST /api/style` | Partial style object, e.g. `{"opening_contrast":3.2,"rounding_reach":1}`. Applies in memory; does not write a style file. |
 | `POST /api/calibration/start` | `{"stage":"neutral"}`; resets that stage, switches to live |
 | `POST /api/calibration/stop` | `{}`; pauses capture |
@@ -246,9 +246,12 @@ keyword-only now for deterministic expression-command replays. Callers running
 live ticks must acquire app.lock before reading the tick's monotonic timestamp,
 so concurrent button events cannot precede an older captured tick time.
 
-Snapshots add expression, containing available and parts (mouth/eyes). Explicit
+Snapshots add expression, containing available, follow_face and parts (mouth/eyes). Explicit
 selection persists during tracking loss, with speech relaxing to the closed
-expression. Unknown or uncompiled banks return HTTP 400. See
+expression. Follow face uses sustained normalized corner and brow cues during
+valid live tracking. It selects available happy, sad or angry banks, then
+returns to neutral during calibration or tracking loss. A manual expression
+command takes back control. Unknown or uncompiled banks return HTTP 400. See
 [EXPRESSIONS.md](EXPRESSIONS.md) for compilation, contact and compatibility rules.
 
 ## Post-render display placement
